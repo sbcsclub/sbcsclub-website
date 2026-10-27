@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Update this list when workshop pages change (see MAINTAINING.md). -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://sbcsclub.vercel.app/</loc></url>
+  <url><loc>https://sbcsclub.vercel.app/workshops</loc></url>
+  <url><loc>https://sbcsclub.vercel.app/workshops/intro-to-python</loc></url>
+  <url><loc>https://sbcsclub.vercel.app/workshops/finance-quantitative-computing</loc></url>
+  <url><loc>https://sbcsclub.vercel.app/workshops/making-music-with-python</loc></url>
+  <url><loc>https://sbcsclub.vercel.app/workshops/competitive-programming-algorithms</loc></url>
+  <url><loc>https://sbcsclub.vercel.app/workshops/intro-to-control-systems</loc></url>
+  <url><loc>https://sbcsclub.vercel.app/events</loc></url>
+  <url><loc>https://sbcsclub.vercel.app/gallery</loc></url>
+</urlset>

@@ -6,7 +6,8 @@
     "build": "./node_modules/.bin/next build",
     "dev": "./node_modules/.bin/next dev",
     "lint": "./node_modules/.bin/next lint",
-    "start": "./node_modules/.bin/next start"
+    "start": "./node_modules/.bin/next start",
+    "typecheck": "./node_modules/.bin/tsc --noEmit"
   },
   "dependencies": {
     "@emotion/server": "^11.10.0",

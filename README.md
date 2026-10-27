@@ -1,13 +1,20 @@
-# Overview
+# SBHS CS Club website
 
-This is the current repository for the CS Club's website which fundamentally uses the Next.js framework for React.
-Additionally, this is an app bootstrapped according to the [init.tips](https://init.tips) stack, also known as the T3-Stack.
+The website for the South Brunswick High School Computer Science Club: workshops, meeting dates and rooms, events, photos, and how to join. Built with Next.js 12 (Pages Router), React 18, TypeScript and Tailwind, and deployed on Vercel.
 
-# Run Locally 
+## Run locally
 
-1. `npm install`
-2. `npm run dev`
+```bash
+npm install
+npm run dev
+```
 
-# Deploy
+Then open http://localhost:3000.
 
-Push to the main branch for automatic deployment to Vercel!
+## Update content
+
+Dates, rooms, workshop leads, links, photos, and FAQ answers all live in `src/data/`. See [MAINTAINING.md](MAINTAINING.md) for where each one lives, the start-of-year checklist, and how to add photos.
+
+## Deploy
+
+Push to `master`. Vercel deploys automatically.
