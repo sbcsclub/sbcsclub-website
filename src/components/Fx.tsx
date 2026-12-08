@@ -332,11 +332,21 @@ export function useGlobalFx() {
     if (!finePointer()) return;
     const still = reduced();
     let pulled: HTMLElement | null = null;
+    let lit: HTMLElement | null = null;
+    // the glow belongs to the card under the cursor only; leaving a card clears it
+    const unlight = () => {
+      if (!lit) return;
+      lit.style.removeProperty("--sx");
+      lit.style.removeProperty("--sy");
+      lit = null;
+    };
     const onMove = (e: PointerEvent) => {
       const t = e.target as Element | null;
       if (!t || !t.closest) return;
       const spot = t.closest<HTMLElement>(".spot");
+      if (lit && lit !== spot) unlight();
       if (spot) {
+        lit = spot;
         const r = spot.getBoundingClientRect();
         spot.style.setProperty("--sx", `${e.clientX - r.left}px`);
         spot.style.setProperty("--sy", `${e.clientY - r.top}px`);
@@ -355,7 +365,194 @@ export function useGlobalFx() {
         pulled = m;
       }
     };
+    const onOut = (e: PointerEvent) => {
+      if (!e.relatedTarget) {
+        unlight();
+        if (pulled) pulled.style.translate = "";
+        pulled = null;
+      }
+    };
     document.addEventListener("pointermove", onMove, { passive: true });
-    return () => document.removeEventListener("pointermove", onMove);
+    document.addEventListener("pointerout", onOut);
+    return () => {
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerout", onOut);
+    };
   }, []);
+}
+
+/* ------------------------------------------------------------------ winter snow (December to February) */
+
+interface Flake {
+  x: number;
+  y: number;
+  r: number;
+  v: number;
+  sway: number;
+  phase: number;
+}
+
+/** Snow over the hero in winter (by the month in New York). The mouse is the wind. */
+export function Snow({ host }: { host: React.RefObject<HTMLElement> }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  const [on, setOn] = useState(false);
+
+  useEffect(() => {
+    const month = Number(
+      new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "numeric" }).format(new Date()),
+    );
+    setOn(!reduced() && (month === 12 || month === 1 || month === 2));
+  }, []);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    const el = host.current;
+    const ctx = canvas?.getContext("2d");
+    if (!on || !canvas || !el || !ctx) return;
+    let w = 0;
+    let h = 0;
+    let flakes: Flake[] = [];
+    let wind = 0;
+    let lastX: number | null = null;
+    let raf = 0;
+    let visible = true;
+    let last = 0;
+    const make = (y?: number): Flake => ({
+      x: Math.random() * w,
+      y: y ?? Math.random() * h,
+      r: 0.8 + Math.random() * 2.4,
+      v: 0.35 + Math.random() * 0.9,
+      sway: 0.3 + Math.random() * 0.9,
+      phase: Math.random() * Math.PI * 2,
+    });
+    const resize = () => {
+      w = canvas.width = el.clientWidth;
+      h = canvas.height = el.clientHeight;
+      const count = Math.round(Math.min(130, (w * h) / 11000));
+      flakes = Array.from({ length: count }, () => make());
+    };
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      if (!visible || document.hidden) return;
+      const dt = Math.min(3, (now - (last || now)) / 16.7);
+      last = now;
+      wind *= 0.96;
+      ctx.clearRect(0, 0, w, h);
+      for (const f of flakes) {
+        f.phase += 0.012 * dt;
+        f.y += f.v * dt * (0.6 + f.r / 3);
+        f.x += (Math.sin(f.phase) * f.sway * 0.4 + wind * (f.r / 2)) * dt;
+        if (f.y > h + 4) Object.assign(f, make(-4));
+        if (f.x > w + 4) f.x = -4;
+        if (f.x < -4) f.x = w + 4;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${(0.35 + f.r / 5).toFixed(2)})`;
+        ctx.fill();
+      }
+    };
+    const onMove = (e: PointerEvent) => {
+      if (lastX !== null) wind = Math.max(-4, Math.min(4, wind + (e.clientX - lastX) * 0.02));
+      lastX = e.clientX;
+    };
+    const ro = new ResizeObserver(resize);
+    ro.observe(el);
+    const io = new IntersectionObserver(([entry]) => {
+      visible = !!entry?.isIntersecting;
+    });
+    io.observe(el);
+    resize();
+    el.addEventListener("pointermove", onMove);
+    raf = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      io.disconnect();
+      el.removeEventListener("pointermove", onMove);
+    };
+  }, [on, host]);
+
+  return on ? <canvas className="snow" ref={ref} aria-hidden="true" /> : null;
+}
+
+/* ------------------------------------------------------------------ headings that decode, and lantern light */
+
+const GLYPHS = "01<>/{}[]#=+*;:_";
+
+/** Section headings decode from code symbols into words the first time they scroll into view. */
+function useDecodeHeadings() {
+  useEffect(() => {
+    if (reduced()) return;
+    const heads = Array.from(document.querySelectorAll<HTMLElement>("main h2")).filter(
+      (h) => h.children.length === 0 && !h.classList.contains("sr-only") && (h.textContent ?? "").length < 48,
+    );
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target as HTMLElement;
+          io.unobserve(el);
+          const text = el.textContent ?? "";
+          el.setAttribute("aria-label", text);
+          const start = performance.now();
+          const DURATION = 520;
+          const tick = (now: number) => {
+            const k = Math.min(1, (now - start) / DURATION);
+            const shown = Math.floor(k * text.length);
+            el.textContent = Array.from(text)
+              .map((ch, i) => (i < shown || ch === " " ? ch : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]))
+              .join("");
+            if (k < 1) requestAnimationFrame(tick);
+            else {
+              el.textContent = text;
+              el.removeAttribute("aria-label");
+            }
+          };
+          requestAnimationFrame(tick);
+        });
+      },
+      { threshold: 0.6 },
+    );
+    heads.forEach((h) => io.observe(h));
+    return () => io.disconnect();
+  }, []);
+}
+
+/** A warm light that follows the cursor inside any [data-lantern] section. */
+function useLantern() {
+  useEffect(() => {
+    if (!finePointer()) return;
+    let lit: HTMLElement | null = null;
+    const unlight = () => {
+      lit?.style.removeProperty("--gx");
+      lit?.style.removeProperty("--gy");
+      lit = null;
+    };
+    const onMove = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      const zone = t?.closest?.<HTMLElement>("[data-lantern]") ?? null;
+      if (lit && lit !== zone) unlight();
+      if (!zone) return;
+      lit = zone;
+      const r = zone.getBoundingClientRect();
+      zone.style.setProperty("--gx", `${e.clientX - r.left}px`);
+      zone.style.setProperty("--gy", `${e.clientY - r.top}px`);
+    };
+    const onOut = (e: PointerEvent) => {
+      if (!e.relatedTarget) unlight();
+    };
+    document.addEventListener("pointermove", onMove, { passive: true });
+    document.addEventListener("pointerout", onOut);
+    return () => {
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerout", onOut);
+    };
+  }, []);
+}
+
+/** Everything page-wide in one call (used by the layout). */
+export function useSiteFx() {
+  useGlobalFx();
+  useDecodeHeadings();
+  useLantern();
 }

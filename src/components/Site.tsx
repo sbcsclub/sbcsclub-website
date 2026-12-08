@@ -1,8 +1,8 @@
 import Head from "next/head";
 import { useRouter } from "next/router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { site } from "../data/site";
-import { useGlobalFx } from "./Fx";
+import { AuroraGL, KineticTitle, ShootingStars, Snow, useSiteFx } from "./Fx";
 import { MiniScene, SunsetScene, WaveEdge } from "./Scene";
 
 /** The site's pages, one tab each. */
@@ -178,12 +178,41 @@ function Closing() {
   );
 }
 
-/** The top of an inner page: its title over a small piece of the fjord. */
-export function PageHead({ labelledBy, next = "#fff", children }: { labelledBy: string; next?: string; children: React.ReactNode }) {
+/**
+ * The top of an inner page: its title over a small piece of the fjord, with the same life as the homepage:
+ * the WebGL aurora, a title that reacts to the cursor, mouse parallax, shooting stars (click the sky),
+ * winter snow and a lantern glow. `eyebrow` sits above the title, `aside` on the right.
+ */
+export function PageHead({
+  labelledBy,
+  title,
+  eyebrow,
+  aside,
+  next = "#fff",
+  children,
+}: {
+  labelledBy: string;
+  title: string;
+  eyebrow?: React.ReactNode;
+  aside?: React.ReactNode;
+  next?: string;
+  children?: React.ReactNode;
+}) {
+  const ref = useRef<HTMLElement>(null);
   return (
-    <section className="page-head" aria-labelledby={labelledBy}>
-      <MiniScene />
-      <div className="wrap page-head__inner">{children}</div>
+    <section className="page-head" ref={ref} aria-labelledby={labelledBy} data-lantern>
+      <MiniScene host={ref} aurora={<AuroraGL host={ref} />} />
+      <ShootingStars host={ref} />
+      <Snow host={ref} />
+      <div className="lantern" aria-hidden="true" />
+      <div className={`wrap page-head__inner${aside ? " page-head__inner--aside" : ""}`}>
+        <div className="page-head__text">
+          {eyebrow}
+          <KineticTitle id={labelledBy} words={title.split(" ")} className="page-head__title kt--inline" />
+          {children}
+        </div>
+        {aside ? <div className="page-head__aside">{aside}</div> : null}
+      </div>
       <WaveEdge color={next} className="wave-edge--bottom" />
     </section>
   );
@@ -224,7 +253,7 @@ function Seo({ title, description = site.description, path, noindex }: SeoProps)
 }
 
 export default function Layout({ children, ...seo }: SeoProps & { children: React.ReactNode }) {
-  useGlobalFx();
+  useSiteFx();
   return (
     <>
       <Seo {...seo} />

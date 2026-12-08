@@ -4,6 +4,7 @@ import React from "react";
 import NoiseFilterDemo from "../../components/demos/NoiseFilterDemo";
 import TwoPointerDemo from "../../components/demos/TwoPointerDemo";
 import CodeCard from "../../components/Code";
+import { Shield } from "../../components/Scene";
 import Layout, { Arrow, PageHead } from "../../components/Site";
 import { meetingGroups } from "../../data/meetings";
 import { getWorkshop, workshops, type WorkshopSlug } from "../../data/workshops";
@@ -29,13 +30,18 @@ const WorkshopPage: NextPage<Props> = ({ slug }) => {
   return (
     <Layout title={w.name} description={`${w.summary} ${w.room}, ${w.level.label.toLowerCase()}.`} path={`/workshops/${w.slug}`}>
       <div className="pg">
-        <PageHead labelledBy="w-h">
-          <nav className="pg-crumbs" aria-label="Breadcrumb">
-            <a href="/">Home</a>
-            <span aria-hidden="true">/</span>
-            <a href="/workshops">Workshops</a>
-          </nav>
-          <h1 id="w-h">{w.name}</h1>
+        <PageHead
+          labelledBy="w-h"
+          title={w.name}
+          eyebrow={
+            <nav className="pg-crumbs" aria-label="Breadcrumb">
+              <a href="/">Home</a>
+              <span aria-hidden="true">/</span>
+              <a href="/workshops">Workshops</a>
+            </nav>
+          }
+          aside={<Shield color={w.color} icon={w.icons[w.icons.length > 1 ? 1 : 0]} size={170} />}
+        >
           <p className="t-lead">{w.summary}</p>
         </PageHead>
 

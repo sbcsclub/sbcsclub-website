@@ -13,8 +13,7 @@ const CalendarPage: NextPage = () => (
     path="/calendar"
   >
     <div className="pg">
-      <PageHead labelledBy="cal-h" next="var(--sea)">
-          <h1 id="cal-h">Meeting calendar</h1>
+      <PageHead labelledBy="cal-h" title="Meeting calendar" next="var(--sea)">
           <p className="t-lead">
             {meetings.length} meetings this year, all on Tuesdays after school. Dates can change, so Google Classroom always
             has the latest.

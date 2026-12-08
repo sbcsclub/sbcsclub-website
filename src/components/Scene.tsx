@@ -1,5 +1,9 @@
 /* eslint-disable @next/next/no-img-element */
 import React, { useEffect, useRef, useState } from "react";
+import { meetings } from "../data/meetings";
+import { site } from "../data/site";
+import { findNextMeeting, formatMeetingDate } from "../lib/meetings";
+import { useClubClock } from "../lib/useClubClock";
 
 /*
   The club's world, drawn by hand in SVG: a fjord at night under the northern lights, and a Viking
@@ -42,16 +46,16 @@ function crest(baseY: number, amp: number, period: number, phase = 0) {
 }
 
 const FAR =
-  "M0 520 L80 455 L150 480 L250 360 L330 430 L410 395 L520 300 L610 410 L700 380 L780 440 L900 350 L990 420 L1080 390 L1170 300 L1260 400 L1350 360 L1440 420 L1440 640 L0 640 Z";
+  "M-140 540 L0 520 L80 455 L150 480 L250 360 L330 430 L410 395 L520 300 L610 410 L700 380 L780 440 L900 350 L990 420 L1080 390 L1170 300 L1260 400 L1350 360 L1440 420 L1580 440 L1580 640 L-140 640 Z";
 const PEAKS: [number, number][] = [
   [250, 360],
   [520, 300],
   [900, 350],
   [1170, 300],
 ];
-const MID_LEFT = "M0 640 L0 470 L90 430 L170 480 L260 410 L360 500 L450 470 L560 570 L640 640 Z";
-const MID_RIGHT = "M1440 640 L1440 440 L1360 470 L1290 430 L1200 520 L1120 640 Z";
-const CLIFF_RIGHT = "M1440 640 L1440 486 C 1360 478, 1240 478, 1196 498 C 1160 516, 1140 580, 1120 640 Z";
+const MID_LEFT = "M-140 640 L-140 480 L0 470 L90 430 L170 480 L260 410 L360 500 L450 470 L560 570 L640 640 Z";
+const MID_RIGHT = "M1580 640 L1580 430 L1440 440 L1360 470 L1290 430 L1200 520 L1120 640 Z";
+const CLIFF_RIGHT = "M1580 640 L1580 486 L1440 486 C 1360 478, 1240 478, 1196 498 C 1160 516, 1140 580, 1120 640 Z";
 
 const snowCap = ([x, y]: [number, number]) =>
   `M ${x - 30} ${y + 32} L ${x} ${y} L ${x + 32} ${y + 36} L ${x + 16} ${y + 30} L ${x + 5} ${y + 40} L ${x - 9} ${y + 28} Z`;
@@ -274,17 +278,17 @@ function useParallax(ref: React.RefObject<HTMLElement>) {
 }
 
 /** The homepage's scene. Pass the section it sits in, so the mouse anywhere over it moves the layers. */
-/** What the crew calls out when you click the ship. */
-const CREW_LINES = [
-  "print('Skål!')",
-  "It works on my longship.",
-  "while (!land) row();",
-  "404: land not found",
-  "git commit -m 'new island'",
-  "Have you tried rebooting the sail?",
-  "Ctrl+S before we set sail!",
-  "for oar in oars: pull()",
-];
+/** What the crew says when you click the ship: plain, useful things, in order. */
+function crewLines(nextMeeting: string | null) {
+  return [
+    nextMeeting ? `Next meeting: ${nextMeeting}` : "We meet on Tuesdays.",
+    "Bring a charged laptop.",
+    `Class code: ${site.classroom.code}`,
+    "Pickup is around 4:00 PM.",
+    "No experience needed to start.",
+    "Five workshops this year.",
+  ];
+}
 
 /** The </> constellation, star by star (viewBox units), and the lines that join them. */
 const CONSTELLATION: [number, number][][] = [
@@ -311,14 +315,16 @@ export function HeroScene({ host, aurora }: { host: React.RefObject<HTMLElement>
   const [talk, setTalk] = useState<{ line: string; key: number } | null>(null);
   const [hop, setHop] = useState(0);
   const timer = useRef(0);
+  const said = useRef(0);
+  const clock = useClubClock();
+  const next = clock ? findNextMeeting(meetings, clock) : null;
   const sayIt = () => {
     window.clearTimeout(timer.current);
+    const lines = crewLines(next ? formatMeetingDate(next.meeting.date, "short") : null);
+    const line = lines[said.current % lines.length] ?? "";
+    said.current += 1;
     setHop((h) => h + 1);
-    setTalk((t) => {
-      const i = Math.floor(Math.random() * CREW_LINES.length);
-      const line = CREW_LINES[i === CREW_LINES.indexOf(t?.line ?? "") ? (i + 1) % CREW_LINES.length : i] ?? "";
-      return { line, key: (t?.key ?? 0) + 1 };
-    });
+    setTalk((t) => ({ line, key: (t?.key ?? 0) + 1 }));
     timer.current = window.setTimeout(() => setTalk(null), 3200);
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -395,7 +401,7 @@ export function HeroScene({ host, aurora }: { host: React.RefObject<HTMLElement>
             <rect x={1263} y={469} width={12} height={15} rx={1} fill="#ffc35c" />
           </g>
         </g>
-        <rect y={600} width={W} height={220} fill="url(#h-sea)" />
+        <rect x={-140} y={600} width={W + 280} height={220} fill="url(#h-sea)" />
         <g className="px px-4 shimmer" opacity="0.5">
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <rect key={i} x={1180 - i * 6 + (i % 2) * 18} y={612 + i * 13} width={60 - i * 6} height={3} rx={1.5} fill="#fbf0cf" />
@@ -450,34 +456,56 @@ export function HeroScene({ host, aurora }: { host: React.RefObject<HTMLElement>
   );
 }
 
-/** A short version of the fjord for the top of inner pages. */
-export function MiniScene() {
+/** A short version of the fjord for the top of inner pages, layered like the hero so the WebGL aurora sits behind the mountains. */
+export function MiniScene({ host, aurora }: { host?: React.RefObject<HTMLElement>; aurora?: React.ReactNode }) {
+  useParallax(host ?? { current: null });
   const id = "m";
   return (
-    <svg className="scene" viewBox="0 0 1440 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="m-far" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#40458f" />
-          <stop offset="1" stopColor="#262a63" />
-        </linearGradient>
-      </defs>
-      <Sky id={id} height={360} stars={50} seed={11} />
-      <Aurora id={id} y={-70} />
-      <g transform="translate(0 -235)">
-        <path d={FAR} fill="url(#m-far)" />
-        {PEAKS.map((p) => (
-          <path key={p[0]} d={snowCap(p)} fill="#dfe6fb" opacity="0.85" />
-        ))}
-        <path d={MID_RIGHT} fill="#1b2457" />
-      </g>
-      <rect y={296} width={W} height={64} fill="#1d3f82" />
-      <g transform="translate(1110 304) scale(0.24)">
-        <Ship id={id} mono="#0b1636" />
-      </g>
-      <g className="wave wave--mid">
-        <path d={wave(312, 5, 260, 360, 0.8)} fill="#183775" />
-      </g>
-    </svg>
+    <>
+      <svg className="scene scene--sky" viewBox="0 0 1440 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+        <Sky id={id} height={360} stars={60} seed={11} />
+        <g className="aurora-svg">
+          <Aurora id={id} y={-70} />
+        </g>
+      </svg>
+      {aurora}
+      <svg className="scene scene--land" viewBox="0 0 1440 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="m-far" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#40458f" />
+            <stop offset="1" stopColor="#262a63" />
+          </linearGradient>
+        </defs>
+        <g className="px px-3">
+          <g transform="translate(0 -235)">
+            <g className="land-in land-in--far">
+              <path d={FAR} fill="url(#m-far)" />
+              {PEAKS.map((p) => (
+                <path key={p[0]} d={snowCap(p)} fill="#dfe6fb" opacity="0.85" />
+              ))}
+            </g>
+          </g>
+        </g>
+        <g className="px px-4">
+          <g transform="translate(0 -235)">
+            <g className="land-in land-in--mid">
+              <path d={MID_RIGHT} fill="#1b2457" />
+            </g>
+          </g>
+        </g>
+        <rect x={-140} y={296} width={W + 280} height={64} fill="#1d3f82" />
+        <g className="px px-4">
+          <g transform="translate(1110 304) scale(0.24)">
+            <g className="ship-bob">
+              <Ship id={id} mono="#0b1636" />
+            </g>
+          </g>
+        </g>
+        <g className="wave wave--mid">
+          <path d={wave(312, 5, 260, 360, 0.8)} fill="#183775" />
+        </g>
+      </svg>
+    </>
   );
 }
 

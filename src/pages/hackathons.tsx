@@ -16,8 +16,7 @@ const EventsPage: NextPage = () => {
       path="/hackathons"
     >
       <div className="pg">
-        <PageHead labelledBy="ev-h">
-          <h1 id="ev-h">The hackathon</h1>
+        <PageHead labelledBy="ev-h" title="The hackathon">
           <p className="t-lead">{hack?.summary}</p>
           {upcoming ? <p className="page-head__note">The 2026–27 hackathon date hasn’t been announced yet. We’ll post it in Google Classroom.</p> : null}
         </PageHead>
@@ -43,7 +42,7 @@ const EventsPage: NextPage = () => {
             <h2 id="ph-h" style={{ marginBottom: "var(--s-6)" }}>
               Photos from March 2026
             </h2>
-            <Gallery photos={photosInGroup("hackathon-2026")} label="Hackathon photos, March 2026" />
+            <Gallery photos={photosInGroup("hackathon-2026")} label="Hackathon photos, March 2026" listClassName="gal gal--polaroid" itemClassName={() => "polaroid"} caption={(p) => p.caption} />
           </div>
         </section>
 

@@ -13,8 +13,7 @@ const WorkshopsPage: NextPage = () => (
     path="/workshops"
   >
     <div className="pg">
-      <PageHead labelledBy="ws-h">
-          <h1 id="ws-h">Workshops for {workshopsYear}</h1>
+      <PageHead labelledBy="ws-h" title={`Workshops for ${workshopsYear}`}>
           <p className="t-lead">
             Pick one for the first five meetings, then a new one for the last five. Students on the board teach every
             workshop, each in its own room.

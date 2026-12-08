@@ -1,6 +1,6 @@
 import type { NextPage } from "next";
 import React, { useRef } from "react";
-import { AuroraGL, CountUp, KineticTitle, Marquee, ShootingStars } from "../components/Fx";
+import { AuroraGL, CountUp, KineticTitle, Marquee, ShootingStars, Snow } from "../components/Fx";
 import Gallery from "../components/Gallery";
 import { NextMeetingChip, YearTrace } from "../components/Meetings";
 import Pic from "../components/Photo";
@@ -17,16 +17,26 @@ import { workshops } from "../data/workshops";
 /*
   Homepage: a short voyage through the club's world, each stop handing off to a page in the top tabs.
   1 hero          the fjord at night, a WebGL aurora, shooting stars, the club's longship (click it)
-  2 logbook       five photos pinned up as polaroids, then this year's numbers
+  2 logbook       a filmstrip of polaroids: the page pins and they slide sideways as you scroll
+    counts        this year's numbers, counted from the data
   3 the voyage    the calendar as a sea chart                   -> /calendar
   4 crews         the five workshops, each with its shield      -> /workshops
   5 a meeting     four steps
   6 hackathon     a warm hall, three photos                     -> /hackathons
-  7 the crew      the four officers, equal cards                -> /about
+  7 the crew      the executive board, equal cards              -> /about
   8 questions
 */
 
-const LOGBOOK = ["hackathon-four", "hackathon-puzzle-cards", "hackathon-pair", "hackathon-lockbox", "hackathon-team-pizza"];
+const LOGBOOK = [
+  "hackathon-four",
+  "hackathon-puzzle-cards",
+  "hackathon-pair",
+  "hackathon-lockbox",
+  "hackathon-team-pizza",
+  "hackathon-cafeteria",
+  "hackathon-stickers",
+  "hackathon-trio",
+];
 
 /** The real tools this year's workshops use (from src/data/workshops.ts), for the ticker. */
 const TOOLS = [
@@ -95,6 +105,7 @@ const Home: NextPage = () => {
       <section className="hero" ref={heroRef} aria-labelledby="hero-h">
         <HeroScene host={heroRef} aurora={<AuroraGL host={heroRef} />} />
         <ShootingStars host={heroRef} />
+        <Snow host={heroRef} />
         <div className="wrap hero__content">
           <p className="hero__school">South Brunswick High School</p>
           <KineticTitle id="hero-h" className="hero__title" words={["Computer", "Science", "Club"]} />
@@ -115,10 +126,16 @@ const Home: NextPage = () => {
 
       {/* 2. Logbook */}
       <section className="logbook" aria-labelledby="log-h">
-        <div className="wrap">
-          <h2 id="log-h" className="logbook__title">
-            from the logbook
-          </h2>
+        <div className="logbook__pin">
+          <div className="wrap logbook__head">
+            <h2 id="log-h" className="logbook__title">
+              from the logbook
+            </h2>
+            <p className="logbook__hint" aria-hidden="true">
+              <span className="logbook__hint--rail">keep scrolling →</span>
+              <span className="logbook__hint--swipe">swipe →</span>
+            </p>
+          </div>
           <Gallery
             photos={LOGBOOK.map(getPhoto)}
             label="Hackathon photos, March 2026"
@@ -126,9 +143,13 @@ const Home: NextPage = () => {
             itemClassName={(i) => `polaroid polaroid--${i + 1}`}
             sizes={() => "(min-width: 1024px) 300px, 46vw"}
             caption={(p) => p.caption}
-            eager
           />
-          <ul className="counts" aria-label="This year">
+        </div>
+      </section>
+
+      <section className="counts-band" aria-label="This year">
+        <div className="wrap">
+          <ul className="counts">
             {counts.map(([n, label, color]) => (
               <li key={label} className="spot" style={{ "--c": color } as React.CSSProperties}>
                 <span className="counts__n">
@@ -147,7 +168,8 @@ const Home: NextPage = () => {
       </div>
 
       {/* 3. The voyage (calendar) */}
-      <section className="calendar" aria-labelledby="cal-h">
+      <section className="calendar" aria-labelledby="cal-h" data-lantern>
+        <div className="lantern" aria-hidden="true" />
         <div className="wrap">
           <div className="calendar__head">
             <h2 id="cal-h">
@@ -221,7 +243,8 @@ const Home: NextPage = () => {
       </section>
 
       {/* 6. Hackathon */}
-      <section className="section section--hall" aria-labelledby="hk-h">
+      <section className="section section--hall" aria-labelledby="hk-h" data-lantern>
+        <div className="lantern" aria-hidden="true" />
         <div className="embers" aria-hidden="true" />
         <div className="wrap hack">
           <div className="hack__text">

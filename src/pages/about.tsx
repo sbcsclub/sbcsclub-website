@@ -26,12 +26,11 @@ const AboutPage: NextPage = () => {
   return (
     <Layout
       title="About"
-      description="Who runs the SBHS CS Club: the student board members who teach each workshop, the officers, and the teacher advisors."
+      description="Who runs the SBHS CS Club: the student board members who teach each workshop, the executive board, and the teacher advisors."
       path="/about"
     >
       <div className="pg">
-        <PageHead labelledBy="about-h">
-            <h1 id="about-h">About the club</h1>
+        <PageHead labelledBy="about-h" title="About the club">
             <p className="t-lead">
               SBHS CS Club is run by students. A board of {board.length} students plans the year and teaches every
               workshop, and {advisors.length} teachers help us out as advisors.
@@ -76,10 +75,10 @@ const AboutPage: NextPage = () => {
           </div>
         </section>
 
-        <section className="pg-section" aria-label="Officers and advisors">
+        <section className="pg-section" aria-label="Executive board and advisors">
           <div className="wrap roles">
             <div>
-              <h2>Officers</h2>
+              <h2>Executive board</h2>
               <ul className="role-list">
                 {officers.map((m) => (
                   <li key={m.name}>

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 
 const KEYWORDS = new Set([
   "import", "as", "for", "in", "if", "elif", "else", "while", "return", "def", "and", "or", "not",
@@ -40,8 +40,24 @@ interface CodeCardProps {
 /** A dark editor pane: the file's tab, line numbers and highlighted code. */
 export default function CodeCard({ file, code, icon, footer, revealKey }: CodeCardProps) {
   const lines = code.split("\n");
+  const ref = useRef<HTMLElement | null>(null);
+  // the lines type in the first time the card scrolls into view
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        el.classList.add("is-in");
+        io.disconnect();
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   return (
-    <figure className="codecard">
+    <figure className="codecard" ref={ref}>
       <figcaption className="codecard__tab">
         {icon ? (
           // eslint-disable-next-line @next/next/no-img-element

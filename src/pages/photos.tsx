@@ -7,8 +7,7 @@ import { photoGroups, photosInGroup } from "../data/photos";
 const GalleryPage: NextPage = () => (
   <Layout title="Photos" description="Photos from SBHS CS Club meetings and hackathons, grouped by school year." path="/photos">
     <div className="pg">
-      <PageHead labelledBy="g-h">
-          <h1 id="g-h">Club photos</h1>
+      <PageHead labelledBy="g-h" title="Club photos">
           <p className="t-lead">Meetings and hackathons, newest first. Tap any photo to see it bigger.</p>
         </PageHead>
       {photoGroups.map((g) => {
@@ -23,7 +22,7 @@ const GalleryPage: NextPage = () => (
               <p className="muted" style={{ marginBottom: "var(--s-6)" }}>
                 {g.when}
               </p>
-              <Gallery photos={list} label={`${g.title}, ${g.schoolYear}`} />
+              <Gallery photos={list} label={`${g.title}, ${g.schoolYear}`} listClassName="gal gal--polaroid" itemClassName={() => "polaroid"} caption={(p) => p.caption} />
             </div>
           </section>
         );

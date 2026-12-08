@@ -6,8 +6,7 @@ import { workshops } from "../data/workshops";
 const NotFound: NextPage = () => (
   <Layout title="Page not found" path="/404" noindex>
     <div className="pg">
-      <PageHead labelledBy="nf-h">
-        <h1 id="nf-h">Lost at sea</h1>
+      <PageHead labelledBy="nf-h" title="Lost at sea">
         <p className="t-lead">That page doesn’t exist. The link may be old.</p>
         <div className="btn-row">
           <a className="btn btn--gold" href="/">
