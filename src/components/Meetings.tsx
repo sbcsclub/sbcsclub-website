@@ -78,6 +78,37 @@ function ShipMark() {
 
 const wobble = (i: number) => 50 + Math.sin(i * 1.35) * 24;
 
+/** The longest stretch between two meetings, where an old sea chart would draw a sea serpent. */
+const widest = meetings.slice(1).reduce(
+  (best, m, i) => {
+    const prev = meetings[i];
+    const gap = prev ? daysBetween(prev.date, m.date) : 0;
+    // ties go to the later gap, out past the stretch already sailed
+    return gap >= best.gap && prev ? { gap, mid: (pos(prev.date) + pos(m.date)) / 2 } : best;
+  },
+  { gap: 0, mid: 50 },
+);
+
+function Serpent() {
+  return (
+    <div className="serpent" style={{ left: `${widest.mid}%` }} aria-hidden="true">
+      <svg viewBox="0 0 140 60" focusable="false">
+        <g className="serpent__body">
+          <path d="M6 44 C 12 31, 22 31, 28 44 Z" fill="#2fbf7f" />
+          <path d="M38 44 C 46 16, 66 16, 74 44 Z" fill="#2fbf7f" />
+          <path d="M50 22 l4 -7 l4 6 M60 22 l4 -6 l3 7" stroke="#1d7d52" strokeWidth="2.5" fill="none" strokeLinejoin="round" />
+          <path d="M86 44 C 88 26, 100 12, 118 13 C 132 14, 136 24, 128 28 C 120 31, 106 30, 104 44 Z" fill="#2fbf7f" />
+          <path d="M96 24 l2 -8 l5 6" stroke="#1d7d52" strokeWidth="2.5" fill="none" strokeLinejoin="round" />
+          <circle cx={122} cy={19} r={2.6} fill="#0b1430" />
+          <path d="M131 25 q 5 1 6 5" stroke="#ff8fc8" strokeWidth="2" fill="none" strokeLinecap="round" />
+        </g>
+        <path d="M0 45 q 9 -5 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0" stroke="rgba(255,255,255,.4)" strokeWidth="2" fill="none" />
+      </svg>
+      <span>here be dragons</span>
+    </div>
+  );
+}
+
 export function YearTrace() {
   const { clock, next } = useYear();
   const nextDate = next?.meeting.date;
@@ -118,6 +149,7 @@ export function YearTrace() {
             <path d={route} className="voyage__path" vectorEffect="non-scaling-stroke" />
             <path d={route} className="voyage__sailed" clipPath="url(#voyage-sailed)" vectorEffect="non-scaling-stroke" />
           </svg>
+          <Serpent />
           <ol className="voyage__stops" aria-label="2026–27 meeting dates">
             {meetings.map((m, i) => {
               const s = statusOf(m.date, clock, nextDate);

@@ -46,7 +46,7 @@ const AboutPage: NextPage = () => {
             </div>
             <ul className="teams">
               {workshops.map((w) => (
-                <li key={w.slug} className="team" style={{ "--c": w.color } as React.CSSProperties}>
+                <li key={w.slug} className="team spot" style={{ "--c": w.color } as React.CSSProperties}>
                   <a className="team__head" href={`/workshops/${w.slug}`}>
                     <Shield color={w.color} icon={w.icons[w.icons.length > 1 ? 1 : 0]} size={40} />
                     <span className="team__text">

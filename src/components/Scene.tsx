@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 /*
   The club's world, drawn by hand in SVG: a fjord at night under the northern lights, and a Viking
@@ -82,7 +82,7 @@ function Helmet({ x }: { x: number }) {
 }
 
 /** The longship. Its origin is the middle of the waterline. `mono` draws it as one colour (a silhouette). */
-export function Ship({ id, mono, note }: { id: string; mono?: string; note?: string }) {
+export function Ship({ id, mono, note, subnote }: { id: string; mono?: string; note?: string; subnote?: string }) {
   const wood = mono ?? `url(#${id}-wood)`;
   const gold = mono ?? "#fcc001";
   return (
@@ -165,6 +165,11 @@ export function Ship({ id, mono, note }: { id: string; mono?: string; note?: str
           <text x={150} y={-268} transform="rotate(-6 150 -268)">
             {note}
           </text>
+          {subnote ? (
+            <text className="ship-note__sub" x={196} y={-238} transform="rotate(-6 196 -238)">
+              {subnote}
+            </text>
+          ) : null}
           <path d="M 190 -250 C 178 -226, 160 -212, 128 -200" stroke="#ffe08a" strokeWidth="2.4" fill="none" strokeLinecap="round" />
           <path d="M 142 -210 L 126 -200 L 143 -194" stroke="#ffe08a" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </g>
@@ -269,88 +274,179 @@ function useParallax(ref: React.RefObject<HTMLElement>) {
 }
 
 /** The homepage's scene. Pass the section it sits in, so the mouse anywhere over it moves the layers. */
-export function HeroScene({ host }: { host: React.RefObject<HTMLElement> }) {
+/** What the crew calls out when you click the ship. */
+const CREW_LINES = [
+  "print('Skål!')",
+  "It works on my longship.",
+  "while (!land) row();",
+  "404: land not found",
+  "git commit -m 'new island'",
+  "Have you tried rebooting the sail?",
+  "Ctrl+S before we set sail!",
+  "for oar in oars: pull()",
+];
+
+/** The </> constellation, star by star (viewBox units), and the lines that join them. */
+const CONSTELLATION: [number, number][][] = [
+  [
+    [880, 115],
+    [830, 170],
+    [880, 225],
+  ],
+  [
+    [915, 232],
+    [955, 108],
+  ],
+  [
+    [990, 115],
+    [1040, 170],
+    [990, 225],
+  ],
+];
+
+/** The homepage's scene, in three layers: the sky, the WebGL aurora (passed in as `aurora`), then the land and sea. */
+export function HeroScene({ host, aurora }: { host: React.RefObject<HTMLElement>; aurora?: React.ReactNode }) {
   useParallax(host);
   const id = "h";
+  const [talk, setTalk] = useState<{ line: string; key: number } | null>(null);
+  const [hop, setHop] = useState(0);
+  const timer = useRef(0);
+  const sayIt = () => {
+    window.clearTimeout(timer.current);
+    setHop((h) => h + 1);
+    setTalk((t) => {
+      const i = Math.floor(Math.random() * CREW_LINES.length);
+      const line = CREW_LINES[i === CREW_LINES.indexOf(t?.line ?? "") ? (i + 1) % CREW_LINES.length : i] ?? "";
+      return { line, key: (t?.key ?? 0) + 1 };
+    });
+    timer.current = window.setTimeout(() => setTalk(null), 3200);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const bubbleW = talk ? Math.max(170, talk.line.length * 12.5 + 44) : 0;
+
   return (
-    <svg className="scene" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-      <defs>
-        <radialGradient id="h-moon">
-          <stop offset="0" stopColor="#fff3cf" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#fff3cf" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="h-sea" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#27468f" />
-          <stop offset="1" stopColor="#0d2050" />
-        </linearGradient>
-        <linearGradient id="h-far" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#40458f" />
-          <stop offset="1" stopColor="#262a63" />
-        </linearGradient>
-        <linearGradient id="h-mid" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#262e6b" />
-          <stop offset="1" stopColor="#151d4c" />
-        </linearGradient>
-      </defs>
-      <Sky id={id} height={820} stars={95} />
-      <g className="px px-1">
-        <circle cx={1210} cy={140} r={130} fill="url(#h-moon)" />
-        <circle cx={1210} cy={140} r={44} fill="#fbf0cf" />
-        <circle cx={1196} cy={128} r={8} fill="#efdfb4" />
-        <circle cx={1224} cy={152} r={5} fill="#efdfb4" />
-      </g>
-      <Aurora id={id} />
-      <g className="px px-3">
-        <path d={FAR} fill="url(#h-far)" />
-        {PEAKS.map((p) => (
-          <path key={p[0]} d={snowCap(p)} fill="#dfe6fb" opacity="0.9" />
-        ))}
-      </g>
-      <g className="px px-4">
-        <path d={MID_LEFT} fill="url(#h-mid)" />
-        <path d={MID_RIGHT} fill="url(#h-mid)" />
-        <path d={CLIFF_RIGHT} fill="#0d1434" />
-        {[1206, 1222, 1330, 1348, 1366].map((x, i) => (
-          <Pine key={x} x={x} y={490 + (x < 1220 ? 4 : 0)} s={0.8 + (i % 3) * 0.15} />
-        ))}
-        {/* a longhouse on the cliff, its window lit */}
-        <circle cx={1268} cy={474} r={34} fill="#ffb347" opacity="0.18" />
-        <rect x={1232} y={462} width={74} height={22} rx={2} fill="#3a2627" />
-        <path d="M 1224 464 L 1269 438 L 1314 464 Z" fill="#5b3a2b" />
-        <path d="M 1224 464 L 1214 454 M 1314 464 L 1324 454" stroke="#5b3a2b" strokeWidth="4" strokeLinecap="round" />
-        <rect x={1263} y={469} width={12} height={15} rx={1} fill="#ffc35c" />
-      </g>
-      <rect y={600} width={W} height={220} fill="url(#h-sea)" />
-      <g className="px px-4" opacity="0.5">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <rect key={i} x={1180 - i * 6 + (i % 2) * 18} y={612 + i * 13} width={60 - i * 6} height={3} rx={1.5} fill="#fbf0cf" />
-        ))}
-      </g>
-      <g className="birds px px-2" stroke="#d9e2ff" strokeWidth="2" fill="none" strokeLinecap="round">
-        <path d="M 840 250 q 7 -7 14 0 q 7 -7 14 0" />
-        <path d="M 878 228 q 5 -5 10 0 q 5 -5 10 0" />
-        <path d="M 812 222 q 4 -4 8 0 q 4 -4 8 0" />
-      </g>
-      <g className="wave wave--back">
-        <path d={wave(618, 6, 220, 820, 0.4)} fill="#2a4f9a" />
-        <path d={crest(618, 6, 220, 0.4)} stroke="#7fa6ff" strokeWidth="2" fill="none" opacity="0.35" />
-      </g>
-      <g className="ship-pos">
-        <g transform="translate(860 646)">
-          <g className="ship-bob">
-            <Ship id={id} note="the CS Club crew" />
+    <>
+      <svg className="scene scene--sky" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+        <defs>
+          <radialGradient id="h-moon">
+            <stop offset="0" stopColor="#fff3cf" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#fff3cf" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <Sky id={id} height={820} stars={95} />
+        <g className="px px-1">
+          <circle cx={1210} cy={140} r={130} fill="url(#h-moon)" />
+          <circle cx={1210} cy={140} r={44} fill="#fbf0cf" />
+          <circle cx={1196} cy={128} r={8} fill="#efdfb4" />
+          <circle cx={1224} cy={152} r={5} fill="#efdfb4" />
+        </g>
+        <g className="px px-1 constellation">
+          {CONSTELLATION.map((pts, i) => (
+            <path key={i} d={pts.map(([x, y], j) => `${j ? "L" : "M"} ${x} ${y}`).join(" ")} pathLength={1} className="constellation__line" style={{ animationDelay: `${1.4 + i * 0.35}s` } as React.CSSProperties} />
+          ))}
+          {CONSTELLATION.flat().map(([x, y], i) => (
+            <g key={i} className="constellation__star" style={{ animationDelay: `${1.2 + i * 0.12}s` } as React.CSSProperties}>
+              <circle cx={x} cy={y} r={8} fill="#fff" opacity="0.18" />
+              <circle cx={x} cy={y} r={2.8} fill="#fff" />
+            </g>
+          ))}
+        </g>
+        <g className="aurora-svg">
+          <Aurora id={id} />
+        </g>
+      </svg>
+      {aurora}
+      <svg className="scene scene--land" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="h-sea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#27468f" />
+            <stop offset="1" stopColor="#0d2050" />
+          </linearGradient>
+          <linearGradient id="h-far" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#40458f" />
+            <stop offset="1" stopColor="#262a63" />
+          </linearGradient>
+          <linearGradient id="h-mid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#262e6b" />
+            <stop offset="1" stopColor="#151d4c" />
+          </linearGradient>
+        </defs>
+        <g className="px px-3">
+          <g className="land-in land-in--far">
+            <path d={FAR} fill="url(#h-far)" />
+            {PEAKS.map((p) => (
+              <path key={p[0]} d={snowCap(p)} fill="#dfe6fb" opacity="0.9" />
+            ))}
           </g>
         </g>
-      </g>
-      <g className="wave wave--mid">
-        <path d={wave(664, 9, 260, 820, 1.2)} fill="#1d3f82" />
-        <path d={crest(664, 9, 260, 1.2)} stroke="#9fc0ff" strokeWidth="2.5" fill="none" opacity="0.4" />
-      </g>
-      <g className="wave wave--front">
-        <path d={wave(724, 12, 320, 820, 2.1)} fill="#13306a" />
-        <path d={crest(724, 12, 320, 2.1)} stroke="#a9c6ff" strokeWidth="2.5" fill="none" opacity="0.35" />
-      </g>
-    </svg>
+        <g className="px px-4">
+          <g className="land-in land-in--mid">
+            <path d={MID_LEFT} fill="url(#h-mid)" />
+            <path d={MID_RIGHT} fill="url(#h-mid)" />
+            <path d={CLIFF_RIGHT} fill="#0d1434" />
+            {[1206, 1222, 1330, 1348, 1366].map((x, i) => (
+              <Pine key={x} x={x} y={490 + (x < 1220 ? 4 : 0)} s={0.8 + (i % 3) * 0.15} />
+            ))}
+            {/* a longhouse on the cliff, its window lit */}
+            <circle className="window-glow" cx={1268} cy={474} r={34} fill="#ffb347" opacity="0.18" />
+            <rect x={1232} y={462} width={74} height={22} rx={2} fill="#3a2627" />
+            <path d="M 1224 464 L 1269 438 L 1314 464 Z" fill="#5b3a2b" />
+            <path d="M 1224 464 L 1214 454 M 1314 464 L 1324 454" stroke="#5b3a2b" strokeWidth="4" strokeLinecap="round" />
+            <rect x={1263} y={469} width={12} height={15} rx={1} fill="#ffc35c" />
+          </g>
+        </g>
+        <rect y={600} width={W} height={220} fill="url(#h-sea)" />
+        <g className="px px-4 shimmer" opacity="0.5">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <rect key={i} x={1180 - i * 6 + (i % 2) * 18} y={612 + i * 13} width={60 - i * 6} height={3} rx={1.5} fill="#fbf0cf" />
+          ))}
+        </g>
+        <g className="birds px px-2" stroke="#d9e2ff" strokeWidth="2" fill="none" strokeLinecap="round">
+          <path d="M 1070 300 q 7 -7 14 0 q 7 -7 14 0" />
+          <path d="M 1108 280 q 5 -5 10 0 q 5 -5 10 0" />
+          <path d="M 1046 276 q 4 -4 8 0 q 4 -4 8 0" />
+        </g>
+        <g className="wave wave--back">
+          <path d={wave(618, 6, 220, 820, 0.4)} fill="#2a4f9a" />
+          <path d={crest(618, 6, 220, 0.4)} stroke="#7fa6ff" strokeWidth="2" fill="none" opacity="0.35" />
+        </g>
+        <g className="ship-pos">
+          <g transform="translate(860 646)">
+            <g className="sail-in">
+              <g className={`ship-hop${hop ? " is-hop" : ""}`} key={hop}>
+                <g className="ship-bob ship-click" onClick={sayIt}>
+                  <Ship id={id} note="the CS Club crew" subnote="(click the ship!)" />
+                </g>
+              </g>
+              {talk ? (
+                <g className="splash" key={`s${talk.key}`}>
+                  {[-150, -100, -40, 40, 100, 150].map((x, i) => (
+                    <circle key={x} cx={x} cy={14} r={4 + (i % 3)} fill="#cfe0ff" style={{ "--dx": `${x * 0.25}px` } as React.CSSProperties} />
+                  ))}
+                </g>
+              ) : null}
+              {talk ? (
+                <g className="bubble" key={`b${talk.key}`}>
+                  <rect x={-bubbleW / 2} y={-368} width={bubbleW} height={56} rx={18} fill="#fff" />
+                  <path d="M -14 -314 L 4 -290 L 14 -314 Z" fill="#fff" />
+                  <text x={0} y={-332} textAnchor="middle">
+                    {talk.line}
+                  </text>
+                </g>
+              ) : null}
+            </g>
+          </g>
+        </g>
+        <g className="wave wave--mid">
+          <path d={wave(664, 9, 260, 820, 1.2)} fill="#1d3f82" />
+          <path d={crest(664, 9, 260, 1.2)} stroke="#9fc0ff" strokeWidth="2.5" fill="none" opacity="0.4" />
+        </g>
+        <g className="wave wave--front">
+          <path d={wave(724, 12, 320, 820, 2.1)} fill="#13306a" />
+          <path d={crest(724, 12, 320, 2.1)} stroke="#a9c6ff" strokeWidth="2.5" fill="none" opacity="0.35" />
+        </g>
+      </svg>
+    </>
   );
 }
 

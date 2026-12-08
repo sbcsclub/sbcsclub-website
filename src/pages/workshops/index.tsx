@@ -25,7 +25,7 @@ const WorkshopsPage: NextPage = () => (
         <div className="wrap">
           <ul className="ws-cards">
             {workshops.map((w) => (
-              <li key={w.slug} className="ws-card" style={{ "--c": w.color } as React.CSSProperties}>
+              <li key={w.slug} className="ws-card spot" style={{ "--c": w.color } as React.CSSProperties}>
                 <div className="ws-card__info">
                   <div className="ws-card__icons">
                     <Shield color={w.color} size={56} icon={w.icons[w.icons.length > 1 ? 1 : 0]} />

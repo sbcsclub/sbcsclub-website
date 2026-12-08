@@ -44,6 +44,7 @@
 /* ---------------------------------------------------------------- base */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: calc(var(--nav) + 16px); }
+html, body { overflow-x: clip; }
 body { margin: 0; background: var(--paper); color: var(--text); font-family: var(--font); font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 img, video, svg { display: block; max-width: 100%; }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
@@ -147,10 +148,15 @@ a:hover > .arrow--out { transform: rotate(-45deg) translateX(3px); }
 
 /* ---------------------------------------------------------------- 1. hero */
 .hero { position: relative; overflow: hidden; color: #fff; background: var(--night); min-height: clamp(680px, 100svh, 920px); }
-.hero__content { position: relative; z-index: 2; padding-top: clamp(64px, 10vh, 120px); padding-bottom: 280px; }
+.hero__content { position: relative; z-index: 2; pointer-events: none; padding-top: clamp(64px, 10vh, 120px); padding-bottom: 280px; }
+.hero__content > * { pointer-events: auto; }
 .hero__school { font-size: 1.05rem; font-weight: 600; color: var(--gold); }
 .hero__title { margin-top: 16px; font-size: clamp(3.2rem, 7vw, 6.4rem); line-height: 0.88; letter-spacing: -0.035em; font-weight: 850; text-shadow: 0 6px 30px rgba(7, 15, 39, 0.55); }
-.hero__title > span { display: block; }
+/* the headline: each letter rises in, then swells wider, bolder and gold near the cursor (components/Fx.tsx) */
+.kt__w { display: block; white-space: nowrap; }
+.kt__l { display: inline-block; font-stretch: calc(112% + var(--f, 0) * 13%); font-weight: calc(850 + var(--f, 0) * 50); color: color-mix(in srgb, var(--gold) calc(var(--f, 0) * 100%), #fff); transform: translateY(calc(var(--f, 0) * -8px)); transition: font-stretch 0.3s var(--ease), font-weight 0.3s var(--ease), color 0.3s, transform 0.3s var(--ease); }
+.js .kt__l { animation: letter-in 0.9s var(--ease) both; animation-delay: calc(0.08s + var(--i) * 32ms); }
+@keyframes letter-in { from { opacity: 0; translate: 0 0.5em; rotate: 8deg; filter: blur(6px); } }
 .hero__lead { max-width: 30em; margin-top: 26px; font-size: 1.2rem; line-height: 1.55; color: rgba(255, 255, 255, 0.9); text-shadow: 0 2px 14px rgba(7, 15, 39, 0.7); }
 .hero .btn-row { margin-top: 32px; }
 .next-chip { display: inline-flex; align-items: center; gap: 10px; margin-top: 24px; padding: 8px 16px 8px 12px; border-radius: 999px; background: rgba(11, 20, 48, 0.6); backdrop-filter: blur(6px); border: 1px solid var(--line-dark); font-size: 0.95rem; color: rgba(255, 255, 255, 0.8); text-decoration: none; }
@@ -159,12 +165,10 @@ a:hover > .arrow--out { transform: rotate(-45deg) translateX(3px); }
 .next-chip.is-live { color: #fff; }
 .next-chip.is-live .next-chip__dot { background: var(--gold); animation: pulse 2.2s infinite; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(252, 192, 1, 0.55); } 70% { box-shadow: 0 0 0 10px rgba(252, 192, 1, 0); } 100% { box-shadow: 0 0 0 0 rgba(252, 192, 1, 0); } }
-.js .hero__title > span, .js .hero__lead, .js .hero .btn-row, .js .next-chip { animation: rise 0.8s var(--ease) both; }
-.js .hero__title > span:nth-child(2) { animation-delay: 0.06s; }
-.js .hero__title > span:nth-child(3) { animation-delay: 0.12s; }
-.js .hero__lead { animation-delay: 0.2s; }
-.js .hero .btn-row { animation-delay: 0.26s; }
-.js .next-chip { animation-delay: 0.32s; }
+.js .hero__lead, .js .hero .btn-row, .js .next-chip, .js .hero__school { animation: rise 0.8s var(--ease) both; }
+.js .hero__lead { animation-delay: 0.55s; }
+.js .hero .btn-row { animation-delay: 0.65s; }
+.js .next-chip { animation-delay: 0.75s; }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 
 /* ---------------------------------------------------------------- 2. logbook: polaroids */
@@ -480,6 +484,101 @@ dialog.viewer::backdrop { background: rgba(7, 12, 30, 0.95); }
 .viewer .btn--secondary:hover { border-color: #fff; }
 .viewer__stage { position: relative; flex: 1 1 auto; min-height: 0; max-width: 1280px; width: 100%; margin: 0 auto; }
 
+
+/* ---------------------------------------------------------------- the hero's layers and effects */
+.aurora-gl { position: absolute; left: 0; top: 0; z-index: 0; width: 100%; height: 72%; pointer-events: none; mix-blend-mode: screen; }
+.hero.has-gl .aurora-svg { display: none; }
+.hero::after, .calendar::after, .section--hall::after, .join::after, .page-head::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0.16; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+/* shooting stars */
+.shooting { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.shoot { position: absolute; width: 0; height: 0; transform: rotate(var(--a)); }
+.shoot i { position: absolute; left: 0; top: -1px; width: 170px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95)); animation: shoot 1.3s cubic-bezier(0.3, 0.6, 0.4, 1) forwards; }
+.shoot i::after { content: ""; position: absolute; right: -2px; top: -2px; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px 4px rgba(190, 230, 255, 0.8); }
+@keyframes shoot { 0% { transform: translateX(-170px) scaleX(0.3); opacity: 0; } 12% { opacity: 1; } 100% { transform: translateX(460px) scaleX(1); opacity: 0; } }
+
+/* the </> constellation draws itself in */
+.constellation__line { fill: none; stroke: rgba(255, 255, 255, 0.5); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.4s var(--ease) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.constellation__star { opacity: 0; animation: star-in 0.6s var(--ease) forwards, twinkle 3.6s ease-in-out 3s infinite; }
+@keyframes star-in { to { opacity: 1; } }
+
+/* the entrance: the mountains rise and the ship sails in */
+.js .land-in { animation: land-in 1.5s var(--ease) both; }
+.js .land-in--far { animation-delay: 0.05s; }
+.js .land-in--mid { animation-delay: 0.2s; }
+@keyframes land-in { from { transform: translateY(90px); opacity: 0; } }
+.js .sail-in { animation: sail-in 2.6s cubic-bezier(0.16, 0.8, 0.24, 1) 0.35s both; }
+@keyframes sail-in { from { transform: translateX(-760px) rotate(-3deg); } }
+.window-glow { animation: flicker 3.2s ease-in-out infinite; }
+@keyframes flicker { 0%, 100% { opacity: 0.18; } 40% { opacity: 0.28; } 55% { opacity: 0.14; } 70% { opacity: 0.24; } }
+
+/* click the ship: it hops, splashes, and the crew says something */
+.ship-click { cursor: pointer; pointer-events: bounding-box; }
+.scene--land { pointer-events: none; }
+.scene--land .ship-click { pointer-events: auto; }
+.ship-hop.is-hop { animation: hop 0.7s var(--ease); transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes hop { 30% { transform: translateY(-28px) rotate(-2deg); } 60% { transform: translateY(4px) rotate(1deg); } }
+.splash circle { animation: splash 0.8s ease-out forwards; transform-box: fill-box; }
+@keyframes splash { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(var(--dx), -46px); opacity: 0; } }
+.bubble { animation: bubble 3.2s var(--ease) forwards; transform-box: fill-box; transform-origin: 50% 100%; filter: drop-shadow(0 8px 14px rgba(7, 15, 39, 0.45)); }
+.bubble text { font-family: var(--hand); font-size: 27px; font-weight: 700; fill: #14203f; }
+@keyframes bubble { 0% { transform: scale(0.4) translateY(20px); opacity: 0; } 10% { transform: scale(1.05); opacity: 1; } 16% { transform: scale(1); } 88% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+.ship-note__sub { font-size: 22px !important; opacity: 0.8; }
+
+/* the ticker band */
+.marquee-band { position: relative; z-index: 5; margin: -34px -2% -34px; transform: rotate(-2deg); }
+.marquee { overflow: hidden; background: var(--gold); color: var(--gold-ink); box-shadow: 0 16px 30px -18px rgba(7, 15, 39, 0.6); border-block: 3px solid #17171b; }
+.marquee__track { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+.marquee:hover .marquee__track { animation-play-state: paused; }
+.marquee__row { display: flex; align-items: center; gap: 44px; padding: 14px 22px; }
+.marquee__row li { display: inline-flex; align-items: center; gap: 12px; font-size: 1.25rem; font-weight: 800; font-stretch: 112%; letter-spacing: -0.01em; white-space: nowrap; }
+.marquee__row img { width: 26px; height: 26px; }
+.marquee__dot { width: 12px; height: 12px; border-radius: 50%; background: #17171b; box-shadow: inset 0 0 0 3px var(--gold), 0 0 0 2px #17171b; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* here be dragons */
+.serpent { position: absolute; top: 66%; z-index: 1; width: 120px; transform: translateX(-50%); pointer-events: none; }
+.serpent svg { width: 120px; height: auto; overflow: visible; }
+.serpent__body { animation: serpent 3.4s ease-in-out infinite; }
+@keyframes serpent { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-4px); } }
+.serpent span { position: absolute; left: 50%; top: 100%; transform: translateX(-50%) rotate(-4deg); font-family: var(--hand); font-size: 1.3rem; font-weight: 700; color: #7ff0c2; white-space: nowrap; }
+
+/* the nav's progress line: gold to aurora, as far as you've scrolled */
+.nav::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: linear-gradient(90deg, var(--gold), #5ef2b0, #9b7bff); transform-origin: left; transform: scaleX(0); }
+
+/* card spotlights that follow the cursor, buttons that lean toward it, shields that flip */
+.spot { background-image: radial-gradient(260px circle at var(--sx, -300px) var(--sy, -300px), color-mix(in srgb, var(--c, var(--gold)) 18%, transparent), transparent 70%); }
+.magnetic { transition: translate 0.25s var(--ease), background-color 0.2s, transform 0.15s var(--ease), box-shadow 0.2s; }
+.picker__row:hover .shield, .team__head:hover .shield, .ws-card:hover .shield { animation: coin 0.9s var(--ease); }
+@keyframes coin { to { transform: rotateY(360deg); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* sections slide in as they scroll into view (browsers without scroll timelines just show them) */
+  @supports (animation-timeline: view()) {
+    .section__head, .picker__row, .steps__item, .mosaic .frame, .officer, .team, .ws-card, .counts li, .faq details, .round, .hack__text, .lead-team__text, .calendar__head, .voyage, .photo-row .frame, .gal li, .role-list li, .facts > div {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+    .polaroid { animation: drop linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
+  }
+  @supports (animation-timeline: scroll()) {
+    .nav::after { animation: progress linear both; animation-timeline: scroll(root); }
+  }
+}
+@keyframes reveal { from { opacity: 0; translate: 0 44px; scale: 0.97; } }
+@keyframes drop { from { opacity: 0; translate: 0 -60px; rotate: -14deg; } }
+@keyframes progress { to { transform: scaleX(1); } }
+
+/* moving between pages: the old page lifts away, the new one rises in; the nav stays put */
+@view-transition { navigation: auto; }
+.nav { view-transition-name: site-nav; }
+::view-transition-old(root) { animation: vt-out 0.3s ease both; }
+::view-transition-new(root) { animation: vt-in 0.55s var(--ease) both; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-14px) scale(0.99); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(26px); } }
+
 /* ---------------------------------------------------------------- under 1100 */
 @media (max-width: 1099px) {
   :root { --gutter: 32px; }
@@ -557,7 +656,9 @@ dialog.viewer::backdrop { background: rgba(7, 12, 30, 0.95); }
   .hero__content { padding-top: 44px; padding-bottom: 340px; }
   .hero > .scene { height: 480px; }
   .ship-pos { transform: translate3d(calc(-120px + var(--sy, 0) * 90px), 0, 0) scale(0.86); transform-origin: 860px 646px; }
-  .ship-note { display: none; }
+  .ship-note, .constellation { display: none; }
+  .marquee__row li { font-size: 1.05rem; }
+  .marquee__row { gap: 30px; padding: 11px 16px; }
   .hero__title { font-size: clamp(2.9rem, 14.5vw, 4rem); }
   .hero__lead { font-size: 1.08rem; margin-top: 20px; }
   .hero .btn-row { margin-top: 26px; }
@@ -608,4 +709,6 @@ dialog.viewer::backdrop { background: rgba(7, 12, 30, 0.95); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
   .embers, .embers::before { display: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .marquee__track { animation: none; }
 }

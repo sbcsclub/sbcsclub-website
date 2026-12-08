@@ -2,6 +2,7 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import React, { useEffect, useState } from "react";
 import { site } from "../data/site";
+import { useGlobalFx } from "./Fx";
 import { MiniScene, SunsetScene, WaveEdge } from "./Scene";
 
 /** The site's pages, one tab each. */
@@ -138,7 +139,7 @@ function Closing() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="join__mascot" src="/sbcsclub/logo-outline.png" alt="" width={150} height={150} loading="lazy" />
             <CopyCode />
-            <JoinButton tone="gold" className="btn--lg" />
+            <JoinButton tone="gold" className="btn--lg magnetic" />
           </div>
         </div>
       </section>
@@ -223,6 +224,7 @@ function Seo({ title, description = site.description, path, noindex }: SeoProps)
 }
 
 export default function Layout({ children, ...seo }: SeoProps & { children: React.ReactNode }) {
+  useGlobalFx();
   return (
     <>
       <Seo {...seo} />

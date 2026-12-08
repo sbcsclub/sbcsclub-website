@@ -1,5 +1,6 @@
 import type { NextPage } from "next";
 import React, { useRef } from "react";
+import { AuroraGL, CountUp, KineticTitle, Marquee, ShootingStars } from "../components/Fx";
 import Gallery from "../components/Gallery";
 import { NextMeetingChip, YearTrace } from "../components/Meetings";
 import Pic from "../components/Photo";
@@ -15,7 +16,7 @@ import { workshops } from "../data/workshops";
 
 /*
   Homepage: a short voyage through the club's world, each stop handing off to a page in the top tabs.
-  1 hero          the fjord at night and the club's longship (components/Scene.tsx)
+  1 hero          the fjord at night, a WebGL aurora, shooting stars, the club's longship (click it)
   2 logbook       five photos pinned up as polaroids, then this year's numbers
   3 the voyage    the calendar as a sea chart                   -> /calendar
   4 crews         the five workshops, each with its shield      -> /workshops
@@ -26,6 +27,21 @@ import { workshops } from "../data/workshops";
 */
 
 const LOGBOOK = ["hackathon-four", "hackathon-puzzle-cards", "hackathon-pair", "hackathon-lockbox", "hackathon-team-pizza"];
+
+/** The real tools this year's workshops use (from src/data/workshops.ts), for the ticker. */
+const TOOLS = [
+  { name: "Python", icon: "python.svg" },
+  { name: "Java", icon: "java.svg" },
+  { name: "pandas", icon: "pandas-icon.svg" },
+  { name: "NumPy", icon: "numpy.svg" },
+  { name: "VS Code", icon: "visual-studio-code.svg" },
+  { name: "matplotlib" },
+  { name: "SuperCollider" },
+  { name: "LeetCode" },
+  { name: "USACO" },
+  { name: "HackerRank" },
+  { name: "Pololu 3pi+ robots" },
+];
 
 const STEPS = [
   {
@@ -77,18 +93,17 @@ const Home: NextPage = () => {
     <Layout path="/">
       {/* 1. Hero */}
       <section className="hero" ref={heroRef} aria-labelledby="hero-h">
-        <HeroScene host={heroRef} />
+        <HeroScene host={heroRef} aurora={<AuroraGL host={heroRef} />} />
+        <ShootingStars host={heroRef} />
         <div className="wrap hero__content">
           <p className="hero__school">South Brunswick High School</p>
-          <h1 id="hero-h" className="hero__title">
-            <span>Computer</span> <span>Science</span> <span>Club</span>
-          </h1>
+          <KineticTitle id="hero-h" className="hero__title" words={["Computer", "Science", "Club"]} />
           <p className="hero__lead">
             Pick one of five workshops taught by other students, learn something new, and build a project you’re proud
             of. Never coded before? That’s totally fine.
           </p>
           <div className="btn-row">
-            <JoinButton />
+            <JoinButton className="magnetic" />
             <a className="btn btn--ghost" href="/workshops">
               See the workshops
             </a>
@@ -115,8 +130,10 @@ const Home: NextPage = () => {
           />
           <ul className="counts" aria-label="This year">
             {counts.map(([n, label, color]) => (
-              <li key={label} style={{ "--c": color } as React.CSSProperties}>
-                <span className="counts__n">{n}</span>
+              <li key={label} className="spot" style={{ "--c": color } as React.CSSProperties}>
+                <span className="counts__n">
+                  <CountUp value={n} />
+                </span>
                 <span className="counts__label">{label}</span>
               </li>
             ))}
@@ -124,6 +141,10 @@ const Home: NextPage = () => {
         </div>
         <WaveEdge color="var(--sea)" className="wave-edge--bottom" />
       </section>
+
+      <div className="marquee-band">
+        <Marquee label="Tools our workshops use" items={TOOLS} />
+      </div>
 
       {/* 3. The voyage (calendar) */}
       <section className="calendar" aria-labelledby="cal-h">
@@ -240,7 +261,7 @@ const Home: NextPage = () => {
           </div>
           <ul className="officer-grid">
             {officers.map((m) => (
-              <li key={m.name} className="officer" style={{ "--c": crewOf(m.name)?.color ?? "#2f8f9d" } as React.CSSProperties}>
+              <li key={m.name} className="officer spot" style={{ "--c": crewOf(m.name)?.color ?? "#2f8f9d" } as React.CSSProperties}>
                 <span className="officer__mono" aria-hidden="true">
                   {initials(m.name)}
                 </span>
@@ -267,7 +288,7 @@ const Home: NextPage = () => {
           </div>
           <div className="faq">
             {faq.map((item, i) => (
-              <details key={item.q} open={i === 0}>
+              <details key={item.q} open={i === 0} className="spot">
                 <summary>
                   <span>{item.q}</span>
                   <span className="faq__icon" aria-hidden="true" />

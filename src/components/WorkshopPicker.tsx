@@ -19,7 +19,7 @@ export default function WorkshopPicker() {
         {workshops.map((ws, i) => (
           <li key={ws.slug}>
             <a
-              className={`picker__row${i === active ? " is-active" : ""}`}
+              className={`picker__row spot${i === active ? " is-active" : ""}`}
               href={`/workshops/${ws.slug}`}
               style={{ "--c": ws.color } as React.CSSProperties}
               onMouseEnter={() => setActive(i)}
