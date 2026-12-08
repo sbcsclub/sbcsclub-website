@@ -40,7 +40,7 @@ export const clubEvents: ClubEvent[] = [
     when: "March 2026",
     status: "past",
     summary:
-      "Students formed small teams, took over the cafeteria tables, and built projects on their laptops. Between coding sessions, teams crowded around a lockbox puzzle with paper clues.",
+      "Students split into small teams, took over the cafeteria tables, and built projects on their laptops. Between coding sessions, teams tried to crack a lockbox puzzle using paper clues.",
     photoIds: [
       "hackathon-team-table",
       "hackathon-lockbox",
@@ -58,15 +58,6 @@ export const clubEvents: ClubEvent[] = [
       description:
         "Short clip: a team leans over a table, passing papers and pencils while trying to open a small metal lockbox. Background chatter, no narration.",
     },
-  },
-  {
-    id: "hacksb-2023-24",
-    name: "HackSB",
-    schoolYear: "2023–24",
-    when: "May 2024",
-    status: "past",
-    summary: "An earlier club hackathon. Participants wore black HackSB shirts with the Viking logo.",
-    photoIds: ["hacksb-group"],
   },
 ];
 

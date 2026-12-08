@@ -41,3 +41,7 @@ yarn-error.log*
 
 # original photos/videos kept locally, never deployed
 /source-media
+
+# design checker workspace (screenshots, history)
+/.taste-skill
+/shots

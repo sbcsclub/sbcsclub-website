@@ -46,6 +46,12 @@ export interface Workshop {
   lessonsNote?: string;
   build: { title: string; description: string };
   tools: string[];
+  /** Real logos of the tools the workshop uses, files in public/assets/icons (fetched with the kit's icons.mjs) */
+  icons: { file: string; name: string }[];
+  /** A few lines in the spirit of the Day 1 material, shown in the homepage code preview and on the workshop page */
+  snippet: { file: string; code: string };
+  /** The crew's colour: its shield, card and team header */
+  color: string;
   links: WorkshopLink[];
   caution?: string;
   /** Which materials this page was written from (shown in small print) */
@@ -119,6 +125,12 @@ export const workshops: Workshop[] = [
         "Your group gets one theme: budget tracker, grade calculator, score keeper, run tracker, or fitness log. The program grows each meeting, from printing stats for a fixed list to taking input, checking it, and splitting the work into functions. Example twists: the grade calculator turns an average into a letter grade, and the budget tracker warns you when you go over your limit.",
     },
     tools: ["A browser-based Python editor (Programiz)", "Google Classroom, to turn in your code"],
+    icons: [{ file: "python.svg", name: "Python" }],
+    color: "#2f8f9d",
+    snippet: {
+      file: "stats.py",
+      code: "scores = [88, 92, 79, 95, 84]\n\nprint(\"Count:\", len(scores))\nprint(\"Total:\", sum(scores))\nprint(\"Average:\", sum(scores) / len(scores))\nprint(\"Highest:\", max(scores))\nprint(\"Lowest:\", min(scores))",
+    },
     links: [
       { label: "Meeting 1 slides", href: "https://canva.link/w8elokk374vswpn", kind: "slides", note: "Canva" },
       {
@@ -171,6 +183,12 @@ export const workshops: Workshop[] = [
         "Pick a company you're curious about and get a CSV with about 20 trading days of prices. Your code finds the highest, lowest, and average closing price and graphs the closing prices with a title and labeled axes. Then you answer a few questions in comments, including whether the graph can tell you what the stock will do next.",
     },
     tools: ["Python with pandas"],
+    icons: [{ file: "python.svg", name: "Python" }, { file: "pandas-icon.svg", name: "pandas" }],
+    color: "#2a9d6a",
+    snippet: {
+      file: "prices.py",
+      code: "import pandas as pd\n\nprices = pd.read_csv(\"prices.csv\")\n\nlatest = prices[\"Close\"].iloc[-1]\nvolume = prices[\"Volume\"].mean()\n\nprint(\"Latest close:\", latest)\nprint(\"Average volume:\", round(volume))",
+    },
     links: [],
     caution: "Educational only. This workshop teaches coding and data analysis, not investing.",
     basedOn: "the Day 1 slides and the workshop's five-meeting overview",
@@ -211,6 +229,12 @@ export const workshops: Workshop[] = [
         "Start with four notes (C4, E4, G4, C5). Change the order and the lengths until you like what you hear, then render the song to an audio file you can play anywhere.",
     },
     tools: ["Python 3", "SuperCollider (free)", "SBMusic"],
+    icons: [{ file: "python.svg", name: "Python" }],
+    color: "#7b5ce0",
+    snippet: {
+      file: "first_tune.py",
+      code: "# C4 is middle C. Length is counted in beats.\nnotes = [\"C4\", \"E4\", \"G4\", \"C5\"]\nbeats = [1, 1, 1, 2]\n\nfor note, length in zip(notes, beats):\n    print(note, \"for\", length, \"beat(s)\")",
+    },
     links: [
       { label: "Download Python", href: "https://www.python.org/downloads/", kind: "tool" },
       { label: "Download SuperCollider", href: "https://supercollider.github.io", kind: "tool" },
@@ -288,6 +312,12 @@ export const workshops: Workshop[] = [
         "In the last meeting you join a custom HackerRank contest with 30 minutes for three problems: find the largest number in an array, use a HashMap to count or match items, and get through a 2D maze with BFS or DFS.",
     },
     tools: ["Java (used in demos)", "A free LeetCode account", "HackerRank, for the final contest"],
+    icons: [{ file: "java.svg", name: "Java" }],
+    color: "#d4472f",
+    snippet: {
+      file: "TwoSum.java",
+      code: "int lo = 0, hi = nums.length - 1;\n\nwhile (lo < hi) {\n    int sum = nums[lo] + nums[hi];\n    if (sum == target) return new int[]{lo + 1, hi + 1};\n    if (sum < target) lo++;\n    else hi--;\n}",
+    },
     links: [
       { label: "LeetCode 167 · Two Sum II", href: "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/", kind: "practice" },
       { label: "LeetCode 1480 · Running Sum of 1D Array", href: "https://leetcode.com/problems/running-sum-of-1d-array/", kind: "practice" },
@@ -376,6 +406,12 @@ export const workshops: Workshop[] = [
         "Program a car in a graphical simulation to reach a target speed and hold it. You tune the P, I, and D terms and watch how each change affects overshoot and how fast the speed settles.",
     },
     tools: ["VS Code", "Python with numpy and matplotlib", "Pololu 3pi+ 32U4 robot (used in class)"],
+    icons: [{ file: "python.svg", name: "Python" }, { file: "numpy.svg", name: "NumPy" }, { file: "visual-studio-code.svg", name: "VS Code" }],
+    color: "#e0a100",
+    snippet: {
+      file: "smooth.py",
+      code: "import numpy as np\n\nt = np.linspace(0, 10, 200)\nnoisy = np.sin(t) + np.random.normal(0, 0.3, t.size)\n\nwindow = np.ones(5) / 5\nsmooth = np.convolve(noisy, window, mode=\"same\")",
+    },
     links: [
       {
         label: "Workshop code on GitHub",

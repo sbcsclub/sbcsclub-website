@@ -1,56 +1,55 @@
-import clsx from "clsx";
 import Image from "next/future/image";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { Photo as PhotoData } from "../data/photos";
-import { ChevronLeft, ChevronRight, CloseIcon } from "./Icons";
-import Photo from "./Photo";
+import Pic from "./Photo";
 
 interface GalleryProps {
   photos: PhotoData[];
-  /** Label for the viewer, e.g. "Kickoff meeting photos" */
+  /** Names the viewer for screen readers, e.g. "Kickoff meeting photos" */
   label: string;
-  className?: string;
-  tone?: "dark" | "light";
+  /** Layout of the grid (default: the photo page's even grid) */
+  listClassName?: string;
+  itemClassName?: (index: number) => string | undefined;
+  sizes?: (index: number) => string;
+  /** Photos on the first screen load right away */
+  eager?: boolean;
+  /** A line under each photo, inside its button (the polaroids' handwriting) */
+  caption?: (photo: PhotoData) => React.ReactNode;
 }
 
+const DEFAULT_SIZES = "(min-width: 1024px) 410px, (min-width: 640px) 45vw, 50vw";
+
 /**
- * Photo grid with a full-screen viewer.
- * The viewer is a native <dialog> opened with showModal(), so the page behind it is inert.
- * Escape, the close button, or a tap outside the photo closes it; focus returns to the
- * thumbnail that opened it and the page keeps its scroll position.
+ * A photo grid; a click opens a full-screen viewer (a native <dialog> opened with showModal, so the
+ * page behind is inert). Escape, the close button or a tap outside the photo closes it; arrow keys and
+ * swipes move between photos; focus returns to the photo that opened it and the page keeps its place.
  */
-export default function Gallery({ photos, label, className, tone = "dark" }: GalleryProps) {
+export default function Gallery({ photos, label, listClassName = "gal", itemClassName, sizes, eager, caption }: GalleryProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
-  const triggerRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [index, setIndex] = useState<number | null>(null);
-  const touchStart = useRef<number | null>(null);
+  const triggers = useRef<(HTMLButtonElement | null)[]>([]);
+  const touchX = useRef<number | null>(null);
   const savedScroll = useRef(0);
+  const [index, setIndex] = useState<number | null>(null);
 
   const open = (i: number) => {
     setIndex(i);
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) {
+    const d = dialogRef.current;
+    if (d && !d.open) {
       savedScroll.current = window.scrollY;
       document.documentElement.style.overflow = "hidden";
-      dialog.showModal();
+      d.showModal();
     }
   };
-
-  const close = useCallback(() => {
-    dialogRef.current?.close();
-  }, []);
-
-  // Runs for every way the dialog closes (button, Escape, backdrop).
+  const close = useCallback(() => dialogRef.current?.close(), []);
   const onClose = () => {
     document.documentElement.style.overflow = "";
     window.scrollTo({ top: savedScroll.current, behavior: "auto" });
     const i = index;
     setIndex(null);
-    if (i !== null) triggerRefs.current[i]?.focus({ preventScroll: true });
+    if (i !== null) triggers.current[i]?.focus({ preventScroll: true });
   };
-
   const step = useCallback(
-    (delta: number) => setIndex((i) => (i === null ? i : (i + delta + photos.length) % photos.length)),
+    (d: number) => setIndex((i) => (i === null ? i : (i + d + photos.length) % photos.length)),
     [photos.length],
   );
 
@@ -64,126 +63,82 @@ export default function Gallery({ photos, label, className, tone = "dark" }: Gal
     return () => window.removeEventListener("keydown", onKey);
   }, [index, step]);
 
-  useEffect(
-    () => () => {
-      document.documentElement.style.overflow = "";
-    },
-    [],
-  );
+  useEffect(() => () => void (document.documentElement.style.overflow = ""), []);
 
   const current = index !== null ? photos[index] : undefined;
 
   return (
     <>
-      <ul className={clsx("grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-4", className)}>
+      <ul className={listClassName}>
         {photos.map((p, i) => (
-          <li key={p.id}>
+          <li key={p.id} className={itemClassName?.(i)}>
             <button
               ref={(el) => {
-                triggerRefs.current[i] = el;
+                triggers.current[i] = el;
               }}
               type="button"
+              className="gal__btn m-zoom"
               onClick={() => open(i)}
-              className={clsx(
-                "group block w-full overflow-hidden rounded-lg border-2 text-left",
-                tone === "dark" ? "border-white/15 hover:border-gold" : "border-ink/20 hover:border-ink",
-              )}
               aria-label={`View larger: ${p.alt}`}
             >
-              <Photo
-                photo={p}
-                alt=""
-                aspect="aspect-[4/3]"
-                sizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, 48vw"
-                imgClassName="transition-transform duration-300 group-hover:scale-[1.03]"
-              />
+              <Pic photo={p} alt="" sizes={sizes?.(i) ?? DEFAULT_SIZES} priority={eager && i === 0} eager={eager} />
+              {caption ? <span className="gal__caption">{caption(p)}</span> : null}
             </button>
-            <p className={clsx("mt-1.5 text-sm leading-snug", tone === "dark" ? "text-mutedDark" : "text-mutedLight")}>
-              {p.caption}
-            </p>
           </li>
         ))}
       </ul>
 
       <dialog
         ref={dialogRef}
-        className="photo-viewer"
+        className="viewer"
         aria-label={label}
         onClose={onClose}
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
+        onTouchStart={(e) => {
+          touchX.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          const start = touchX.current;
+          const end = e.changedTouches[0]?.clientX;
+          touchX.current = null;
+          if (start !== null && end !== undefined && Math.abs(end - start) > 50) step(end < start ? 1 : -1);
+        }}
       >
+        <div className="viewer__bar">
+          <p aria-live="polite">{index !== null ? `${index + 1} of ${photos.length}` : ""}</p>
+          {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
+          <button type="button" className="btn btn--secondary" onClick={close} autoFocus>
+            Close
+          </button>
+        </div>
         <div
-          className="flex h-full w-full flex-col"
+          className="viewer__stage"
           onClick={(e) => {
             if (e.target === e.currentTarget) close();
           }}
-          onTouchStart={(e) => {
-            touchStart.current = e.touches[0]?.clientX ?? null;
-          }}
-          onTouchEnd={(e) => {
-            const start = touchStart.current;
-            const end = e.changedTouches[0]?.clientX;
-            touchStart.current = null;
-            if (start === null || end === undefined) return;
-            const dx = end - start;
-            if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
-          }}
         >
-          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
-            <p className="font-mono text-sm text-gold" aria-live="polite">
-              {index !== null ? `${index + 1} / ${photos.length}` : ""}
-            </p>
-            <button
-              type="button"
-              onClick={close}
-              className="inline-flex h-11 items-center gap-2 rounded-full border-2 border-white/40 px-4 font-semibold hover:border-gold hover:text-gold"
-              autoFocus
-            >
-              <CloseIcon size={18} /> Close
-            </button>
-          </div>
-
-          <div
-            className="relative mx-auto min-h-0 w-full max-w-6xl flex-1 px-4 sm:px-16"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) close();
-            }}
-          >
-            {current ? (
-              <Image
-                key={current.id}
-                src={current.src}
-                alt={current.alt}
-                fill
-                sizes="100vw"
-                placeholder={current.blurDataURL ? "blur" : "empty"}
-                blurDataURL={current.blurDataURL}
-                className="object-contain"
-              />
-            ) : null}
-          </div>
-
-          <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
-            <button
-              type="button"
-              onClick={() => step(-1)}
-              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-white/40 hover:border-gold hover:text-gold"
-            >
-              <ChevronLeft size={22} />
-              <span className="sr-only">Previous photo</span>
-            </button>
-            <p className="min-w-0 flex-1 text-center text-base text-white/90">{current?.caption}</p>
-            <button
-              type="button"
-              onClick={() => step(1)}
-              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-white/40 hover:border-gold hover:text-gold"
-            >
-              <ChevronRight size={22} />
-              <span className="sr-only">Next photo</span>
-            </button>
-          </div>
+          {current ? (
+            <Image
+              key={current.id}
+              src={current.src}
+              alt={current.alt}
+              fill
+              sizes="100vw"
+              placeholder={current.blurDataURL ? "blur" : "empty"}
+              blurDataURL={current.blurDataURL}
+              style={{ objectFit: "contain" }}
+            />
+          ) : null}
+        </div>
+        <div className="viewer__bar">
+          <button type="button" className="btn btn--secondary" onClick={() => step(-1)}>
+            Previous photo
+          </button>
+          <button type="button" className="btn btn--secondary" onClick={() => step(1)}>
+            Next photo
+          </button>
         </div>
       </dialog>
     </>

@@ -10,7 +10,7 @@
  * and paste the printed width, height and blurDataURL here. Full steps in MAINTAINING.md.
  */
 
-export type PhotoGroupId = "kickoff-2026" | "hackathon-2026" | "meeting-2024" | "hacksb-2024" | "club-2021";
+export type PhotoGroupId = "workshops-2026" | "kickoff-2026" | "hackathon-2026" | "meeting-2024" | "club-2021";
 
 export interface PhotoGroup {
   id: PhotoGroupId;
@@ -21,6 +21,15 @@ export interface PhotoGroup {
 }
 
 export const photoGroups: PhotoGroup[] = [
+  {
+    // Meeting 2 (Oct 27, 2026) onward. Add photos with group "workshops-2026" and they appear on the
+    // homepage under "What a meeting looks like" (the first three) and at the top of /gallery.
+    id: "workshops-2026",
+    title: "Workshop meetings",
+    schoolYear: "2026–27",
+    when: "From Oct 27, 2026",
+    description: "Students in their workshop rooms.",
+  },
   {
     id: "kickoff-2026",
     title: "Kickoff meeting",
@@ -41,13 +50,6 @@ export const photoGroups: PhotoGroup[] = [
     schoolYear: "2024–25",
     when: "Oct 14, 2024 (date stamp)",
     description: "A full cafeteria during a club meeting.",
-  },
-  {
-    id: "hacksb-2024",
-    title: "HackSB",
-    schoolYear: "2023–24",
-    when: "May 17, 2024 (date stamp)",
-    description: "Group photo in HackSB shirts.",
   },
   {
     id: "club-2021",
@@ -74,30 +76,6 @@ export interface Photo {
 export const photos: Photo[] = [
   // 2026–27 kickoff (photo files dated Oct 6, 2026)
   {
-    id: "kickoff-couch",
-    group: "kickoff-2026",
-    src: "/photos/2026-27/kickoff-couch.webp",
-    width: 1600,
-    height: 1200,
-    blurDataURL:
-      "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAABQAgCdASoQAAwAA4BaJYwCsAEVcit1QZHDsAAA/uJI299OF1GCccZXtVeQWnUxCgLoIRy9cf+pz/gnrQzdUc4izQ8wu7Cpu92X2UDYgmlS8JxTpKoMvsirwd4j9NqpObUMLnWAXgAAAA==",
-    alt: "A group of students packed onto a couch and chairs with laptops, smiling and making peace signs under a “Keep Calm and Code On” poster.",
-    caption: "Kickoff day, Oct 6, 2026.",
-    position: "50% 60%",
-  },
-  {
-    id: "kickoff-laptops",
-    group: "kickoff-2026",
-    src: "/photos/2026-27/kickoff-laptops.webp",
-    width: 1600,
-    height: 1205,
-    blurDataURL:
-      "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAABwAgCdASoQAAwAA4BaJQBWAMW/Btuv5/D6NXYAAP7O9eRJuWDV8d4Ubu/VnlPbViW6sDFFVQ5HFl0pehfZRQdY7QPjgIH6AuhX8UdljpfK3pjp4k9obrxHkoplAAAA",
-    alt: "Two students smile at the camera from a table with their laptops open.",
-    caption: "Laptops out at the kickoff.",
-    position: "55% 45%",
-  },
-  {
     id: "kickoff-lab",
     group: "kickoff-2026",
     src: "/photos/2026-27/kickoff-lab.webp",
@@ -122,18 +100,6 @@ export const photos: Photo[] = [
     position: "55% 50%",
   },
   {
-    id: "kickoff-trivia-teams",
-    group: "kickoff-2026",
-    src: "/photos/2026-27/kickoff-trivia-teams.webp",
-    width: 1600,
-    height: 1200,
-    blurDataURL:
-      "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAADwAQCdASoQAAwAA4BaJYgCw7Dvn6wKSAAA+OVWo8fpgEkPcAxbrx/OErYwu50cZkV9qYKpaEmZDdF0geDd089M/BHS1fthGq2EeNATACXsz5HhySXcZGgiKr77k6HsIHIEAAAA",
-    alt: "Students gather in front of the projected trivia board while others watch from their seats.",
-    caption: "Picking the next trivia question.",
-    position: "45% 55%",
-  },
-  {
     id: "kickoff-group",
     group: "kickoff-2026",
     src: "/photos/2026-27/kickoff-group.webp",
@@ -145,40 +111,16 @@ export const photos: Photo[] = [
     caption: "Group photo at the end of the kickoff.",
     position: "50% 60%",
   },
-  {
-    id: "kickoff-friends",
-    group: "kickoff-2026",
-    src: "/photos/2026-27/kickoff-friends.webp",
-    width: 1600,
-    height: 1205,
-    blurDataURL:
-      "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAAAwAgCdASoQAAwAA4BaJQBOgCF5JIV4/W6sAAD+zXwfHqOm2N7u4rotD451Kthr5EwnbzkRvwsxKk4/DGsj8+LvFa74tXlizaRGuHcHz2dHDkoMN0FgAA==",
-    alt: "Three students grin at the camera; one holds a laptop under an arm.",
-    caption: "Kickoff, Oct 6, 2026.",
-    position: "60% 45%",
-  },
-  {
-    id: "kickoff-floor",
-    group: "kickoff-2026",
-    src: "/photos/2026-27/kickoff-floor.webp",
-    width: 1600,
-    height: 1200,
-    blurDataURL:
-      "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAAAwAgCdASoQAAwAA4BaJYwCdAYsjuINYF4cQAD+rsvgcjkv/YMhglUtF+y4Nit48PZy19B6Uh6hgqHaXuXhiqOYEHowGKpGHh9mAxxCPtqHzMn1IVqNAAAA",
-    alt: "A few students sit on the carpet against a wall, relaxed, giving thumbs-up and peace signs.",
-    caption: "Finding a spot on the floor.",
-    position: "50% 60%",
-  },
 
   // 2025–26 hackathon (photo files dated March 2026)
   {
     id: "hackathon-team-table",
     group: "hackathon-2026",
     src: "/photos/2025-26/hackathon-team-table.webp",
-    width: 1600,
-    height: 1200,
+    width: 2400,
+    height: 1800,
     blurDataURL:
-      "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAAAQAgCdASoQAAwAA4BaJZQAD5JtVkxbeuKgAPyI27yrK5BYRoCD2o6DzUlTl+DWGxm4B7NRO1WT5LRENrO7gCv84xBra+3KdOzqSt9Y5B4gOnTvmOmx6SJSQ3OWNCAA",
+      "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAAAwAgCdASoQAAwAA4BaJZQCw7YvW9OFiDysAAD94VFoDvX6eiRWiy8dn6bUjE7n+xI8/mp09M1H/1Jjh1oB6PeewoPR7pkEa0YFbQczEhMvzPJMxaXsA68gn947NZgy8P4AAA==",
     alt: "A team around a cafeteria table covered with laptops and water bottles, smiling at the camera.",
     caption: "A team settles in at the hackathon.",
     position: "50% 55%",
@@ -187,10 +129,10 @@ export const photos: Photo[] = [
     id: "hackathon-lockbox",
     group: "hackathon-2026",
     src: "/photos/2025-26/hackathon-lockbox.webp",
-    width: 1600,
-    height: 1200,
+    width: 2400,
+    height: 1800,
     blurDataURL:
-      "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAQAgCdASoQAAwAA4BaJZQAAudoiu1/pn0oAP7Hep5nEOnKtWLq565dd2r+F2vC7NoO3rmwF62IFToEheagj/pYpCeOqv/mqMfEWSgjb/9jT2U8lEa1YIueC4BnwKYAAAA=",
+      "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAAAQAgCdASoQAAwAA4BaJZQCdAEO9+4apRB0AP7WJVgM6MF9R8+lHGdnl2vWiyA/92u0Png9rAXXzWZCnT2cEw8WU8RXay/zrrzXLjhJRdYhSvbU4Rz0MkFA3lQyj4O9nQmAAA==",
     alt: "Students huddle over a table, working on a small metal lockbox and paper clues.",
     caption: "Cracking the lockbox puzzle.",
     position: "50% 50%",
@@ -199,10 +141,10 @@ export const photos: Photo[] = [
     id: "hackathon-team-pizza",
     group: "hackathon-2026",
     src: "/photos/2025-26/hackathon-team-pizza.webp",
-    width: 1600,
-    height: 1200,
+    width: 2400,
+    height: 1800,
     blurDataURL:
-      "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAADQAQCdASoQAAwAA4BaJQBOgMX6bWJ0sAD+W3XDuijRbHFMulrVaHC3J9i/B74crAK6FGtRa7mE2F3vD8Xhl94bu0fMYM4JnXQA7H2xwMPJssqX3ylEM7Z+ygerfrVvaAA=",
+      "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAABwAgCdASoQAAwAA4BaJYgCdAYwxqpLdpixPU0AAP6RbuNaQ3MuBOmg140BeYWX51S520VnYU9gPa2Fkt24wuO8LzgwqAm1HlTAmddAr5EzSelOYHeEHPnlsQujP8HrXHYTGGgA",
     alt: "Four students at a round table with laptops and an open pizza box.",
     caption: "Laptops, water bottles, one pizza box.",
     position: "50% 50%",
@@ -211,10 +153,10 @@ export const photos: Photo[] = [
     id: "hackathon-cafeteria",
     group: "hackathon-2026",
     src: "/photos/2025-26/hackathon-cafeteria.webp",
-    width: 1600,
-    height: 1200,
+    width: 2400,
+    height: 1800,
     blurDataURL:
-      "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAAAQAgCdASoQAAwAA4BaJQBOgCHc23HLRqUAAP7ts7KWAIJ/4+gpTTXibQcdYNpLYfkg30iCh8BREjpgrSQnrr98rzhxMHvTv2twfEN5MhaRcc+v2ZTeeWr0VNpVo1OfrQjUexK321Z4YAAA",
+      "data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAAAQAgCdASoQAAwAA4BaJYgCdAEORj4IIA2AAP7ts7YltdAvGzxYsNdV/Z3IR5ReTbrwSVTgjRQMpyyP/1WP9Ceuv2xGvwkauEsY03OrLNHV4VaCu5Xxk912cAmJQJAxeSYOIaR9ialEeqNUUAAAAA==",
     alt: "Students spread across cafeteria tables with laptops; a team in front smiles at the camera.",
     caption: "Teams spread out across the cafeteria.",
     position: "50% 55%",
@@ -223,10 +165,10 @@ export const photos: Photo[] = [
     id: "hackathon-pair",
     group: "hackathon-2026",
     src: "/photos/2025-26/hackathon-pair.webp",
-    width: 1600,
-    height: 1200,
+    width: 2400,
+    height: 1800,
     blurDataURL:
-      "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAABQAgCdASoQAAwAA4BaJYwC7AYu5bbBENW5UwAA/vAWWpI3YiGPLOYFVouy2WrnWDV7M+P3pjC8FmI2xzT9PzLws54dbbNONRUmhXY0RmE1xcbvBnyJTImZuninqRjGj4V6NCwTXI0AAA==",
+      "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAABQAgCdASoQAAwAA4BaJYwCdAYulbbBe3NOY7AA/vAWWhIVdibGqNvwTkkefnXS13GoXMPqel5qqPsRn1LZuXjGLLCW1iYC53wRz7u6pVdbXCzMQQAL+RwuWX0FAS5qPv4ItI9549v7QAAA",
     alt: "Two students at a cafeteria table with laptops, smiling.",
     caption: "Hackathon, March 2026.",
     position: "40% 50%",
@@ -235,10 +177,10 @@ export const photos: Photo[] = [
     id: "hackathon-four",
     group: "hackathon-2026",
     src: "/photos/2025-26/hackathon-four.webp",
-    width: 1600,
-    height: 1200,
+    width: 2400,
+    height: 1800,
     blurDataURL:
-      "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAAAwAgCdASoQAAwAA4BaJZwAD40tYjQU0Cm0AAD+86/V7BC1POU1LgX52EIltDuMWdI+S6xbhlHto4pqQOhWRHVOGdCZpgxDOdvFip6TdhdFuf7WPuxM01GTPsZOcK+7bxhiHVFlYyA4AA==",
+      "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAABQAgCdASoQAAwAA4BaJZQC7AYtpbL1cdjApAAA/vOv1ewQtTzlNS4GCXg52hMqwXL9YV++eXncjoQm4k7gFPw2Qfve3oISWnkgaYuwhIKbP7BDI8kTwwg1E+EE4YbjBGE6tvMcCCRzAAAA",
     alt: "Four students coding at a round table by the cafeteria windows.",
     caption: "Heads down at a window table.",
     position: "50% 55%",
@@ -247,10 +189,10 @@ export const photos: Photo[] = [
     id: "hackathon-trio-laptops",
     group: "hackathon-2026",
     src: "/photos/2025-26/hackathon-trio-laptops.webp",
-    width: 1600,
-    height: 1200,
+    width: 2400,
+    height: 1800,
     blurDataURL:
-      "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAADwAQCdASoQAAwAA4BaJZQC7AEOwEPoVQAA/gug4lixvyPAlCqCeTw7rZhBSmHldg6Z+EXuYtW0VMp0w8pVDvvsSgZvjsflQmWUppK3g8TxwfoQl5OQAA==",
+      "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAADwAQCdASoQAAwAA4BaJYwCdAEO4ynn+gAA/gug4lixvxHw7a2p4E76UYjGMWFcvRe9c8Xde/t1ZmAOeb4WmlF/WOTcpzHaNk/FW51QYhYD1zmioaVAdwgqUAA=",
     alt: "Three students at a table with sticker-covered laptops.",
     caption: "Hackathon, March 2026.",
     position: "50% 45%",
@@ -259,10 +201,10 @@ export const photos: Photo[] = [
     id: "hackathon-puzzle-cards",
     group: "hackathon-2026",
     src: "/photos/2025-26/hackathon-puzzle-cards.webp",
-    width: 1600,
-    height: 1200,
+    width: 2400,
+    height: 1800,
     blurDataURL:
-      "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAAAwAgCdASoQAAwAA4BaJYwAD5JxewifYpkCQAD+13Hos9Hg+LxThJ4xt4d6w7GFj9CeHQF/OpSB6NpCicWGETDdHPT5fvM8dVGk0wmHuMd8dxD62LKxOiSSpRpfRjg6fX+1cuLlfKsAAA==",
+      "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAADwAQCdASoQAAwAA4BaJYwAAsdlJzg2mpAA/uHRzNrZ1z6Hy6DfrOi2V89ilg13XGu411cTjvvdZEpBnFibav1Kl5GFCMt04l49k5RBprtBNSCHTvjPX/vvyVrlQMYnjrzBW9Qbr/YEAAAA",
     alt: "Two students arrange paper cards on a table to work out a puzzle.",
     caption: "Sorting puzzle cards.",
     position: "50% 50%",
@@ -271,10 +213,10 @@ export const photos: Photo[] = [
     id: "hackathon-stickers",
     group: "hackathon-2026",
     src: "/photos/2025-26/hackathon-stickers.webp",
-    width: 1600,
-    height: 1200,
+    width: 2400,
+    height: 1800,
     blurDataURL:
-      "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAADwAQCdASoQAAwAA4BaJQBOgBuK7Vc2hYAA/mbT28fgOrMG7RifINcimzsEREh7eSduXjiWOwjb9E6ePjVLe2EDiPi8zjJUdCI7mvOaOxJg81yxiNnXi5ZJUCkuAhA6l47gwAAA",
+      "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAAAQAgCdASoQAAwAA4BaJQBOgMYYtp31BmEmAP5m2pE/CPtsjcSOX34+NlIuCG0T/0h43J3p1uwDLK4jpZK8tCiz4+tK26O8UfP/qOo73BxordpqdOsaVyWmQ1TcUJhPKkHWcAAA",
     alt: "Two students at laptops in the cafeteria; one laptop is covered in stickers.",
     caption: "Hackathon, March 2026.",
     position: "50% 55%",
@@ -283,10 +225,10 @@ export const photos: Photo[] = [
     id: "hackathon-team-photo",
     group: "hackathon-2026",
     src: "/photos/2025-26/hackathon-team-photo.webp",
-    width: 1600,
-    height: 1200,
+    width: 2400,
+    height: 1800,
     blurDataURL:
-      "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAAAwAgCdASoQAAwAA4BaJQBOgMX/h1bML90GAAD+7i6WMw2FO2Nobj9/I7y1uGiFl1vzoB8wCq2PzVaQhuxb0zhz/F6kCank6T48cf5LhRPlaPQKYxe/FRBD6JgNEMfCmmAAAA==",
+      "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAAAwAgCdASoQAAwAA4BaJQBYdsX66Q8hEthg9AD+8IHyK6hTsvaHYWC2HcITf3C7f3sA91gf7+kLfzDhjLcDqwUl9f7OCEPaGy6pMwljaJvGjZu6lBkPM+pTgQZZAga8p+YwAAAA",
     alt: "Six students pose together in front of a classroom door and window.",
     caption: "A team photo.",
     position: "50% 40%",
@@ -295,10 +237,10 @@ export const photos: Photo[] = [
     id: "hackathon-trio",
     group: "hackathon-2026",
     src: "/photos/2025-26/hackathon-trio.webp",
-    width: 1600,
-    height: 1200,
+    width: 2400,
+    height: 1800,
     blurDataURL:
-      "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAAAQAgCdASoQAAwAA4BaJZACdADp5WF8/apQAP7no9+/XQCJJtebyB/+ClSjv8DDAGnf24THkeG9+w6VlPko5imlNSpfHIAoVvQ1vhY10lt+kYzBhZtwyhr36W5rry4a6iCGn2vabrDnAAAA",
+      "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAADwAQCdASoQAAwAA4BaJZgCdAC292cBbsAA/uej379dAIgMMwGUmRPgi9SrGr9wTNZDrh4S89gaO3WmpDzprmrKFmz6HbehC1/Q1vhZx+eiOPsNVfdF6dXyF+AUXCnF55yIb0NNniiFS+AA",
     alt: "Three students pose arm in arm next to a bulletin board.",
     caption: "Hackathon, March 2026.",
     position: "50% 35%",
@@ -342,19 +284,6 @@ export const photos: Photo[] = [
     position: "50% 50%",
   },
 
-  // 2023–24 (camera date stamp May 17, 2024)
-  {
-    id: "hacksb-group",
-    group: "hacksb-2024",
-    src: "/photos/2023-24/hacksb-group.webp",
-    width: 1600,
-    height: 1200,
-    blurDataURL:
-      "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAAAwAgCdASoQAAwAA4BaJaACdAEQg/KowUrU4ADLSpms8D72g/yvMFt8kiCPQCKVessJfpKz64aDPqZ2otsckqZL/Kja7VmgpSlABD+AAAA=",
-    alt: "Students and adults pose in two rows; many wear black HackSB T-shirts with a Viking logo.",
-    caption: "HackSB group photo, May 2024.",
-    position: "50% 55%",
-  },
 
   // 2021–22
   {

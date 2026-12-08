@@ -20,5 +20,12 @@ export default defineNextConfig({
   i18n: {
     locales: ["en"],
     defaultLocale: "en",
-  }
+  },
+  // Old page names keep working
+  async redirects() {
+    return [
+      { source: "/events", destination: "/hackathons", permanent: true },
+      { source: "/gallery", destination: "/photos", permanent: true },
+    ];
+  },
 });

@@ -1,198 +1,229 @@
-import clsx from "clsx";
-import Link from "next/link";
 import React from "react";
-import { meetingGroups, meetingLogistics, meetings } from "../data/meetings";
-import { workshops } from "../data/workshops";
-import { findNextMeeting, formatMeetingDate, meetingStatus, relativeDayLabel } from "../lib/meetings";
+import { meetingGroups, meetings } from "../data/meetings";
+import { daysBetween, findNextMeeting, formatMeetingDate, meetingStatus, relativeDayLabel, type ClubClock } from "../lib/meetings";
 import { useClubClock } from "../lib/useClubClock";
-import { ArrowDown, ArrowRight } from "./Icons";
 
-/** Compact one-liner for the hero. */
-export function NextMeetingInline() {
+/*
+  The year as a sea chart: one island per meeting on a true time scale, so the winter gap shows. The
+  static page (built once) never claims a date is next: the sailed (gold) part of the route, which ends
+  at today, and the ship at the next stop appear once the browser has read today's date in New York time.
+*/
+
+const first = meetings[0]?.date ?? "2026-10-06";
+const last = meetings[meetings.length - 1]?.date ?? first;
+const span = Math.max(1, daysBetween(first, last));
+const pos = (date: string) => Math.min(100, Math.max(0, (daysBetween(first, date) / span) * 100));
+
+const GROUP_LABEL: Record<string, string> = {
+  Kickoff: "Kickoff",
+  "Workshop round 1": "Round 1: your first workshop",
+  "Workshop round 2": "Round 2: something new",
+};
+
+function useYear() {
   const clock = useClubClock();
   const next = clock ? findNextMeeting(meetings, clock) : null;
+  return { clock, next };
+}
 
-  let text: React.ReactNode = <span className="text-mutedDark">{meetingLogistics.when}</span>;
-  if (clock && next) {
-    text = (
-      <>
-        <span className="text-mutedDark">Next meeting</span>{" "}
-        <span className="font-semibold text-white">{formatMeetingDate(next.meeting.date, "short")}</span>{" "}
-        <span className="rounded-full bg-gold px-2 py-0.5 text-ink">{relativeDayLabel(next)}</span>
-      </>
-    );
-  } else if (clock && !next) {
-    text = <span className="text-mutedDark">The 2026–27 meeting calendar has ended</span>;
-  }
+function statusOf(date: string, clock: ClubClock | null, nextDate?: string) {
+  if (!clock) return "";
+  if (date === nextDate) return "is-next";
+  return meetingStatus(date, clock) === "past" ? "is-past" : "";
+}
 
+/** One line for the hero: the next meeting, linking down to the calendar. */
+export function NextMeetingChip() {
+  const { clock, next } = useYear();
+  let text = "Meetings are after school on selected Tuesdays";
+  if (clock && next) text = `Next meeting: ${formatMeetingDate(next.meeting.date, "short")}, ${relativeDayLabel(next).toLowerCase()}`;
+  else if (clock) text = "The 2026–27 calendar has ended";
   return (
-    <a
-      href="#next-meeting"
-      className="group inline-flex min-h-[2.75rem] flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-white/20 px-3 py-2 font-mono text-sm hover:border-gold"
-    >
+    <a className={`next-chip${clock && next ? " is-live" : ""}`} href="#calendar">
+      <span className="next-chip__dot" aria-hidden="true" />
       {text}
-      <span className="inline-flex items-center gap-1 text-gold">
-        rooms <ArrowDown size={14} />
-      </span>
     </a>
   );
 }
 
-/** Workshop → room lookup, the most-checked detail on meeting days. */
-export function RoomTable({ className }: { className?: string }) {
+/** A tiny rocky island with a pine, and a gold flag once the meeting is done. */
+function Island({ done }: { done: boolean }) {
   return (
-    <table className={clsx("w-full border-collapse text-left", className)}>
-      <caption className="sr-only">Workshop rooms</caption>
-      <thead>
-        <tr className="border-b-2 border-ink">
-          <th scope="col" className="eyebrow py-2 pr-4">
-            Workshop
-          </th>
-          <th scope="col" className="eyebrow py-2 text-right">
-            Room
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {workshops.map((w) => (
-          <tr key={w.slug} className="border-b border-ink/25">
-            <th scope="row" className="py-3 pr-4 align-middle text-base font-semibold leading-snug sm:text-lg">
-              <Link href={`/workshops/${w.slug}`}>
-                <a className="link-light">{w.name}</a>
-              </Link>
-            </th>
-            <td className="whitespace-nowrap py-3 text-right align-middle font-mono text-lg font-bold sm:text-2xl">
-              {w.room.replace(/^Room /, "")}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <svg className="island" viewBox="0 0 48 34" aria-hidden="true" focusable="false">
+      <path d="M2 30 C 6 18, 14 13, 21 15 C 27 7, 38 12, 46 30 Z" fill="#3c7d6c" />
+      <path d="M21 15 C 27 7, 38 12, 41 20 C 34 16, 28 16, 21 15 Z" fill="#e8eef8" opacity="0.9" />
+      <path d="M12 22 L 16 12 L 20 22 Z" fill="#163f37" />
+      {done ? (
+        <>
+          <line x1="33" y1="16" x2="33" y2="2" stroke="#2a1a10" strokeWidth="1.6" />
+          <path d="M33 2 L 44 5.5 L 33 9 Z" fill="#fcc001" />
+        </>
+      ) : null}
+    </svg>
   );
 }
 
-/** Gold band under the hero: next meeting + where to go. */
-export function NextMeetingBand() {
-  const clock = useClubClock();
-  const next = clock ? findNextMeeting(meetings, clock) : null;
-
-  let heading: React.ReactNode;
-  let body: React.ReactNode;
-
-  if (!clock) {
-    heading = "Meetings";
-    body = <p className="text-lg">{meetingLogistics.when}. See every date in the calendar below.</p>;
-  } else if (!next) {
-    heading = "That's a wrap for 2026–27";
-    body = (
-      <p className="text-lg">
-        The published meeting calendar has ended. Watch Google Classroom for next year&apos;s dates.
-      </p>
-    );
-  } else {
-    heading = formatMeetingDate(next.meeting.date, "long");
-    body = (
-      <>
-        <p className="flex flex-wrap items-center gap-2">
-          <span className="tag border-ink bg-ink text-gold">{relativeDayLabel(next)}</span>
-          {next.meeting.label ? <span className="tag border-ink">{next.meeting.label}</span> : null}
-        </p>
-        <p className="mt-4 text-xl font-semibold leading-snug">
-          {next.meeting.note ?? "Go to your workshop's room."}
-        </p>
-      </>
-    );
-  }
-
+/** The ship that marks the next stop. */
+function ShipMark() {
   return (
-    <section id="next-meeting" aria-labelledby="next-meeting-title" className="on-gold relative bg-gold text-ink">
-      <div className="wrap grid gap-10 py-12 lg:grid-cols-[1fr_1.15fr] lg:gap-16 lg:py-14">
-        <div className="min-h-[15rem]">
-          <p className="eyebrow">{clock && !next ? "Meetings" : "Next meeting"}</p>
-          <h2 id="next-meeting-title" className="display mt-3 text-[2.6rem] sm:text-6xl">
-            {heading}
-          </h2>
-          <div className="mt-4">{body}</div>
-          <ul className="mt-6 space-y-1.5 text-base">
-            <li>
-              <span className="font-semibold">When:</span> {meetingLogistics.when}
-            </li>
-            <li>
-              <span className="font-semibold">Bring:</span> {meetingLogistics.bring}
-            </li>
-            <li>
-              <span className="font-semibold">Getting home:</span> {meetingLogistics.pickup}
-            </li>
-          </ul>
-          <p className="mt-5 text-sm">
-            {meetingLogistics.changes}{" "}
-            <a href="#calendar" className="link-light font-semibold">
-              All dates
-            </a>
-          </p>
-        </div>
-        <div>
-          <h3 className="eyebrow">Where to go</h3>
-          <RoomTable className="mt-3" />
-        </div>
-      </div>
-    </section>
+    <svg className="ship-mark" viewBox="0 0 60 50" aria-hidden="true" focusable="false">
+      <rect x="28.5" y="2" width="3" height="34" fill="#5a3a22" />
+      <path d="M14 6 H46 C48 16 48 26 45 32 H15 C12 26 12 16 14 6 Z" fill="#fcc001" />
+      <path d="M22 6 h6 v26 h-6 z M34 6 h6 v26 h-6 z" fill="#17171b" />
+      <path d="M4 36 H56 C52 44 44 48 30 48 C16 48 8 44 4 36 Z" fill="#9a6337" />
+      <path d="M56 36 C 60 32, 60 26, 56 24" stroke="#fcc001" strokeWidth="3" fill="none" strokeLinecap="round" />
+    </svg>
   );
 }
 
-/** Full calendar, grouped by kickoff and the two workshop rounds. */
-export function MeetingCalendar({ tone = "dark" }: { tone?: "dark" | "light" }) {
-  const clock = useClubClock();
-  const next = clock ? findNextMeeting(meetings, clock) : null;
-  const dark = tone === "dark";
+const wobble = (i: number) => 50 + Math.sin(i * 1.35) * 24;
+
+export function YearTrace() {
+  const { clock, next } = useYear();
+  const nextDate = next?.meeting.date;
+  const today = clock?.today;
+  const progress = today ? (today < first ? 0 : pos(today)) : 0;
+  const points = meetings.map((m, i) => [pos(m.date) * 10, wobble(i)] as const);
+  const route = points
+    .map(([x, y], i) => {
+      if (i === 0) return `M ${x} ${y}`;
+      const [px, py] = points[i - 1] ?? [x, y];
+      const dx = (x - px) / 2;
+      return `C ${px + dx} ${py}, ${x - dx} ${y}, ${x} ${y}`;
+    })
+    .join(" ");
 
   return (
-    <div id="calendar" className="grid gap-8 sm:grid-cols-3">
-      {meetingGroups.map((group) => (
-        <div key={group.title}>
-          <h3 className={clsx("eyebrow", dark ? "text-gold" : "text-ink")}>{group.title}</h3>
-          {group.description ? (
-            <p className={clsx("mt-1 text-sm", dark ? "text-mutedDark" : "text-mutedLight")}>{group.description}</p>
-          ) : null}
-          <ol className="mt-3 space-y-1.5">
-            {group.meetings.map((m) => {
-              const status = clock ? meetingStatus(m.date, clock) : null;
-              const isNext = next?.meeting.date === m.date;
+    <>
+      {/* Wide screens: a sea chart, one island per meeting on a true time scale */}
+      <div className={`voyage${clock ? " is-live" : ""}`}>
+        <div className="voyage__groups" aria-hidden="true">
+          {meetingGroups.map((g) => {
+            const a = pos(g.meetings[0]?.date ?? first);
+            const b = pos(g.meetings[g.meetings.length - 1]?.date ?? first);
+            return (
+              <span key={g.title} className={`voyage__group${a === b ? " is-point" : ""}`} style={{ left: `${a}%`, width: `${b - a}%` }}>
+                <span>{GROUP_LABEL[g.title] ?? g.title}</span>
+              </span>
+            );
+          })}
+        </div>
+        <div className="voyage__sea">
+          <svg className="voyage__route" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs>
+              <clipPath id="voyage-sailed">
+                <rect x="0" y="0" width={progress * 10} height="100" />
+              </clipPath>
+            </defs>
+            <path d={route} className="voyage__path" vectorEffect="non-scaling-stroke" />
+            <path d={route} className="voyage__sailed" clipPath="url(#voyage-sailed)" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <ol className="voyage__stops" aria-label="2026–27 meeting dates">
+            {meetings.map((m, i) => {
+              const s = statusOf(m.date, clock, nextDate);
               return (
-                <li
-                  key={m.date}
-                  className={clsx(
-                    "flex items-baseline justify-between gap-3 rounded-md px-3 py-2 font-mono text-[0.95rem]",
-                    isNext
-                      ? "bg-gold font-bold text-ink"
-                      : dark
-                      ? "border border-white/15"
-                      : "border border-ink/20",
-                    status === "past" && !isNext && (dark ? "text-white/45" : "text-ink/45"),
-                  )}
-                >
-                  <span>
-                    <span className="inline-block w-10">{formatMeetingDate(m.date, "weekday")}</span>
-                    {formatMeetingDate(m.date, "monthDay")}
-                    <span className={clsx("ml-1", isNext ? "" : "opacity-70")}>{m.date.slice(0, 4)}</span>
+                <li key={m.date} className={`voyage__stop ${s}`} style={{ left: `${pos(m.date)}%`, top: `${wobble(i)}%` }}>
+                  {s === "is-next" ? <ShipMark /> : null}
+                  <Island done={s === "is-past"} />
+                  <span className="voyage__date">
+                    <span className="sr-only">{formatMeetingDate(m.date, "long")}</span>
+                    <span aria-hidden="true">{formatMeetingDate(m.date, "monthDay")}</span>
+                    {s === "is-next" ? <span className="sr-only">, the next meeting</span> : null}
+                    {s === "is-past" ? <span className="sr-only">, done</span> : null}
                   </span>
-                  <span className="text-right text-xs uppercase tracking-wide">
-                    {isNext ? "Next" : status === "past" ? "Past" : m.label ?? ""}
-                  </span>
+                  {s === "is-next" && next ? (
+                    <span className="voyage__tag" aria-hidden="true">
+                      next stop, {relativeDayLabel(next).toLowerCase()}!
+                    </span>
+                  ) : null}
                 </li>
               );
             })}
           </ol>
         </div>
+      </div>
+
+      {/* Phones: the same voyage, island by island down the page */}
+      <div className="vtrace">
+        {meetingGroups.map((g) => (
+          <div className="vtrace__group" key={g.title}>
+            <h3>{GROUP_LABEL[g.title] ?? g.title}</h3>
+            <ol>
+              {g.meetings.map((m) => {
+                const s = statusOf(m.date, clock, nextDate);
+                return (
+                  <li key={m.date} className={s}>
+                    <Island done={s === "is-past"} />
+                    <span>{formatMeetingDate(m.date, "short")}</span>
+                    {s === "is-next" && next ? <span className="vtrace__tag">next stop, {relativeDayLabel(next).toLowerCase()}</span> : null}
+                    {s === "is-past" ? <span className="sr-only">, done</span> : null}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** Every round with its dates, the next one marked, for the calendar page. */
+export function RoundLists() {
+  const { clock, next } = useYear();
+  return (
+    <div className="rounds">
+      {meetingGroups.map((g) => (
+        <section className="round" key={g.title} aria-label={GROUP_LABEL[g.title] ?? g.title}>
+          <h3>{GROUP_LABEL[g.title] ?? g.title}</h3>
+          {g.description ? <p className="round__desc">{g.description}</p> : null}
+          <ul className="round__list">
+            {g.meetings.map((m) => {
+              const s = statusOf(m.date, clock, next?.meeting.date);
+              return (
+                <li key={m.date} className={s}>
+                  <span className="round__date">{formatMeetingDate(m.date, "short")}</span>
+                  <span className="round__note">
+                    {s === "is-next" && next ? <strong>Next, {relativeDayLabel(next).toLowerCase()}. </strong> : null}
+                    {m.note ?? m.label ?? ""}
+                  </span>
+                  <span className="round__state">{s === "is-past" ? "Done" : ""}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       ))}
-      <p className={clsx("text-sm sm:col-span-3", dark ? "text-mutedDark" : "text-mutedLight")}>
-        {meetingLogistics.changes}{" "}
-        <Link href="/#faq">
-          <a className={dark ? "link-dark" : "link-light"}>
-            Questions? See the FAQ <ArrowRight size={14} className="inline" />
-          </a>
-        </Link>
-      </p>
     </div>
   );
+}
+
+/** A calendar file with every meeting as an all-day event (the club hasn't published start times). */
+export function calendarFile(): string {
+  const stamp = "20261001T000000Z";
+  const day = (d: string) => d.replace(/-/g, "");
+  const nextDay = (d: string) => {
+    const [y, m, dd] = d.split("-").map(Number);
+    const t = new Date(Date.UTC(y ?? 2026, (m ?? 1) - 1, (dd ?? 1) + 1));
+    return t.toISOString().slice(0, 10).replace(/-/g, "");
+  };
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//SBHS CS Club//Meetings//EN",
+    "CALSCALE:GREGORIAN",
+    "X-WR-CALNAME:SBHS CS Club",
+    ...meetings.flatMap((m) => [
+      "BEGIN:VEVENT",
+      `UID:${m.date}@sbcsclub`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${day(m.date)}`,
+      `DTEND;VALUE=DATE:${nextDay(m.date)}`,
+      `SUMMARY:CS Club${m.label ? `: ${m.label}` : " meeting"}`,
+      "DESCRIPTION:After school. Dates can change\\, so check Google Classroom.",
+      "END:VEVENT",
+    ]),
+    "END:VCALENDAR",
+  ];
+  return `data:text/calendar;charset=utf-8,${encodeURIComponent(lines.join("\r\n"))}`;
 }

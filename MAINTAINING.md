@@ -71,12 +71,24 @@ npm run build
 
 `npm run dev` starts a local preview at http://localhost:3000.
 
-## Design notes
+## Design system
 
-- Colors: black `#0b0b0c`, gold `#fcc001` (sampled from the logo), warm paper `#f5efe1`. Defined in `tailwind.config.cjs` and `src/styles/globals.css`. Never put gold text on the paper background; it's too faint to read.
-- Fonts: Barlow Condensed (headlines), Barlow (text), JetBrains Mono (labels, dates, rooms). Loaded in `src/pages/_document.tsx`.
-- The terminal window frame (`src/components/Window.tsx`) and the gold pixel squares come from the club's Instagram posts. Use them for framing, not on every block.
-- Workshop illustrations are hand-written SVG in `src/components/WorkshopArt.tsx`. Each draws something from that workshop's real Day 1 material.
+One hand-written stylesheet, `src/styles/globals.css` (no framework, no kit). The site is the club's Viking world (SBHS's mascot is a Viking), drawn by hand in SVG in `components/Scene.tsx`: a fjord at night under the northern lights, a longship with the logo's black-and-gold sail and crest, sea-chart islands for the calendar, a warm hall for the hackathon, and a sunset for the join band.
+
+- **Colors:** night navy `#0b1430`, sea blue `#14306a`, ice `#edf3f8`, text navy `#14203f`, and the logo's gold `#fcc001` for buttons and highlights. Each workshop crew has its own colour (`color` in `src/data/workshops.ts`), used on its shield and cards. Never use gold text on white.
+- **Fonts:** Archivo for everything, with headlines in a moderately wide cut (`font-stretch: 112%`) at 800–850 weight. JetBrains Mono is for real code and the class code. Caveat is the handwriting, used only for small notes (polaroid captions, the map's "next stop", the note by the ship).
+- **Motion:** the aurora drifts, stars twinkle, the ship bobs and the waves roll. The scene shifts a little with the mouse, and the ship sails right as you scroll. Everything stops for visitors who ask for reduced motion.
+- **Photos:** only sharp, well-lit photos of students at work, shown near their own 4:3 shape at moderate sizes. Export from the camera original at 2400px (`scripts/optimize-photo.py <original> <out.webp> --max 2400`). Phone selfies, posed couch or floor shots and dark or blurry photos stay off the homepage. Weak photos that were retired live in `source-media/retired-photos/`.
+- **Pages:** the top tabs are Home, Workshops, Calendar, Hackathons, Photos and About (`PAGES` in `components/Site.tsx`). The homepage is a short tour, and each section links to its page. `/events` and `/gallery` redirect to `/hackathons` and `/photos` (`next.config.mjs`).
+- **Photos on the homepage:** the "from the logbook" polaroids (`LOGBOOK` in `src/pages/index.tsx`) open the full-screen viewer, and their handwritten captions come from each photo's `caption`. Keep them sharp, and never add effects that analyze people in photos (colours, faces).
+- **The board** on `/about` is grouped by workshop team (each workshop's `leads`), with officers and advisors as plain lists from `src/data/people.ts`. Keep it flat: everyone gets the same card, and no one person is highlighted.
+- **Counts** on the homepage (workshops, meetings, student leaders, advisors) are counted from the data files. Don't type numbers in by hand.
+- **Workshop meeting photos:** add them to `src/data/photos.ts` with group `"workshops-2026"`. The first three show up on the homepage under "What a meeting looks like", and the whole set opens the photo page.
+- **Code previews:** each workshop's `snippet` in `src/data/workshops.ts` is a few lines in the spirit of its early lessons. Keep it short (under 10 lines) and runnable, and never call an API the workshop doesn't use.
+- Tool icons are the real logos in `public/assets/icons/`. Never draw one.
+- Internal links are plain `<a>` tags (the `next/link` lint rule is off).
+- The social preview `public/og.jpg` is 1200×630. If you change the hero, re-render it to match.
+- **Icons:** `favicon.ico` (16/32/48), `favicon.png` and `icon-192/512.png` are transparent, made from `public/sbcsclub/logo-outline.png` (the white outline keeps them visible on dark tabs). `apple-touch-icon.png` sits on black, because iOS can't show transparency.
 
 ## Local-only folders
 

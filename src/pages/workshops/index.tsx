@@ -1,78 +1,98 @@
+/* eslint-disable @next/next/no-img-element */
 import type { NextPage } from "next";
-import Link from "next/link";
 import React from "react";
-import { ArrowRight, External } from "../../components/Icons";
-import Layout from "../../components/Layout";
-import { WorkshopList } from "../../components/WorkshopList";
-import { pastWorkshops, workshopsYear } from "../../data/workshops";
+import CodeCard from "../../components/Code";
+import { Shield } from "../../components/Scene";
+import Layout, { Arrow, PageHead } from "../../components/Site";
+import { pastWorkshops, workshops, workshopsYear } from "../../data/workshops";
 
 const WorkshopsPage: NextPage = () => (
   <Layout
     title="Workshops"
-    description="The five 2026–27 SBHS CS Club workshops with rooms, experience levels, and student leads, plus past workshops by school year."
+    description="The five 2026–27 SBHS CS Club workshops with their rooms, experience levels and student leads, plus past workshops by school year."
     path="/workshops"
   >
-    <section aria-labelledby="page-title" className="bg-ink">
-      <div className="wrap py-12 sm:py-16">
-        <p className="eyebrow text-gold">~/workshops</p>
-        <h1 id="page-title" className="section-title mt-3">
-          Workshops
-        </h1>
-        <p className="mt-5 max-w-2xl text-lg text-white/85 sm:text-xl">
-          Each workshop runs for five meetings and is taught by student board members. You take one at a time, then pick
-          something new for the last five meetings of the year.
-        </p>
-        <Link href="/#next-meeting">
-          <a className="btn-ghost-dark mt-7">
-            Next meeting and rooms <ArrowRight size={18} />
-          </a>
-        </Link>
-      </div>
-    </section>
+    <div className="pg">
+      <PageHead labelledBy="ws-h">
+          <h1 id="ws-h">Workshops for {workshopsYear}</h1>
+          <p className="t-lead">
+            Pick one for the first five meetings, then a new one for the last five. Students on the board teach every
+            workshop, each in its own room.
+          </p>
+        </PageHead>
 
-    <div className="on-paper bg-paper text-ink">
-      <section aria-labelledby="current-title" className="wrap py-14 sm:py-16">
-        <h2 id="current-title" className="display text-4xl sm:text-5xl">
-          {workshopsYear}
-        </h2>
-        <div className="mt-8">
-          <WorkshopList />
+      <section className="pg-section" aria-label="This year's workshops">
+        <div className="wrap">
+          <ul className="ws-cards">
+            {workshops.map((w) => (
+              <li key={w.slug} className="ws-card" style={{ "--c": w.color } as React.CSSProperties}>
+                <div className="ws-card__info">
+                  <div className="ws-card__icons">
+                    <Shield color={w.color} size={56} icon={w.icons[w.icons.length > 1 ? 1 : 0]} />
+                    {w.icons.map((ic) => (
+                      <img key={ic.file} src={`/assets/icons/${ic.file}`} alt={ic.name} width={26} height={26} loading="lazy" />
+                    ))}
+                  </div>
+                  <h2>
+                    <a href={`/workshops/${w.slug}`}>{w.name}</a>
+                  </h2>
+                  <p>{w.summary}</p>
+                  <dl className="ws-card__facts">
+                    <div>
+                      <dt>Room</dt>
+                      <dd>{w.room}</dd>
+                    </div>
+                    <div>
+                      <dt>Experience</dt>
+                      <dd>
+                        <span className={`level level--${w.level.tone}`}>{w.level.label}</span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Leads</dt>
+                      <dd>{w.leads.join(", ")}</dd>
+                    </div>
+                  </dl>
+                  <a className="btn btn--line" href={`/workshops/${w.slug}`}>
+                    Open the workshop <Arrow />
+                  </a>
+                </div>
+                <div className="ws-card__code" aria-hidden="true">
+                  <CodeCard file={w.snippet.file} code={w.snippet.code} icon={w.icons[0]} />
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      <section id="archive" aria-labelledby="archive-title" className="border-t-2 border-ink bg-paper-2">
-        <div className="wrap py-14 sm:py-16">
-          <h2 id="archive-title" className="display text-4xl sm:text-5xl">
-            Past workshops
-          </h2>
-          <p className="mt-3 max-w-2xl text-lg text-ink/85">
-            Workshop topics change every year based on what board members want to teach. Topics are listed where the
-            club&apos;s slides recorded them.
-          </p>
-          <div className="mt-10 space-y-12">
-            {pastWorkshops.map((year) => (
-              <section key={year.year} aria-labelledby={`year-${year.year}`}>
-                <h3 id={`year-${year.year}`} className="font-mono text-2xl font-bold">
-                  {year.year}
-                </h3>
-                <ul className="mt-4 grid gap-x-8 gap-y-6 border-t-2 border-ink pt-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {year.workshops.map((w) => (
-                    <li key={w.name}>
-                      <h4 className="text-xl font-bold">{w.name}</h4>
-                      {w.topics ? <p className="mt-1 text-ink/85">{w.topics.join(" · ")}</p> : null}
-                      {w.projects ? (
-                        <p className="mt-1 text-sm text-mutedLight">Projects: {w.projects.join(", ")}</p>
-                      ) : null}
-                      {w.link ? (
-                        <a href={w.link.href} target="_blank" rel="noopener noreferrer" className="link-light mt-1 inline-block text-sm font-semibold">
-                          {w.link.label} <External size={13} className="inline" />
-                          <span className="sr-only"> (opens in a new tab)</span>
-                        </a>
-                      ) : null}
+      <section className="pg-section ground-surface" id="archive" aria-labelledby="past-h">
+        <div className="wrap">
+          <div className="pg-head">
+            <h2 id="past-h">Past workshops</h2>
+            <p>Topics change every year, based on what board members want to teach.</p>
+          </div>
+          <div className="grid" style={{ marginTop: "var(--s-7)" }}>
+            {pastWorkshops.map((y) => (
+              <div className="span-4" key={y.year}>
+                <h3>{y.year}</h3>
+                <ul className="rows" style={{ marginTop: "var(--s-4)" }}>
+                  {y.workshops.map((pw) => (
+                    <li key={pw.name}>
+                      <span className="rows__name">
+                        {pw.link ? (
+                          <a className="link" href={pw.link.href} target="_blank" rel="noopener noreferrer">
+                            {pw.name}
+                          </a>
+                        ) : (
+                          pw.name
+                        )}
+                        {pw.topics ? <small>{pw.topics.join(", ")}</small> : null}
+                      </span>
                     </li>
                   ))}
                 </ul>
-              </section>
+              </div>
             ))}
           </div>
         </div>

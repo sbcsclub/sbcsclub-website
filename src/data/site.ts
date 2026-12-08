@@ -22,13 +22,3 @@ export const site = {
   instagram: { url: "https://www.instagram.com/sbcsclub/", handle: "@sbcsclub" },
   github: { url: "https://github.com/sbcsclub", handle: "sbcsclub" },
 } as const;
-
-export type NavItem = { label: string; href: string };
-
-/** Main navigation. Each item points at a homepage section. */
-export const mainNav: NavItem[] = [
-  { label: "Workshops", href: "/#workshops" },
-  { label: "Events", href: "/#events" },
-  { label: "About", href: "/#about" },
-  { label: "Join", href: "/#join" },
-];
