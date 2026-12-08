@@ -45,3 +45,6 @@ yarn-error.log*
 # design checker workspace (screenshots, history)
 /.taste-skill
 /shots
+
+# local Claude Code app settings
+/.claude
