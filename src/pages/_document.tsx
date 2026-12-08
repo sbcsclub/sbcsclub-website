@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-page-custom-font */
 import React from "react";
 import Document, { Html, Head, Main, NextScript } from "next/document";
+import { withBase } from "../lib/base";
 
 /*
   Look: the club's Viking world (SBHS's mascot is a Viking): a fjord at night, the northern lights, a
@@ -24,10 +25,10 @@ class RootDocument extends Document {
             rel="stylesheet"
           />
           <script dangerouslySetInnerHTML={{ __html: JS_FLAG }} />
-          <link rel="icon" href="/favicon.ico" sizes="any" />
-          <link rel="icon" type="image/png" href="/favicon.png" />
-          <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-          <link rel="manifest" href="/site.webmanifest" />
+          <link rel="icon" href={withBase("/favicon.ico")} sizes="any" />
+          <link rel="icon" type="image/png" href={withBase("/favicon.png")} />
+          <link rel="apple-touch-icon" href={withBase("/apple-touch-icon.png")} />
+          <link rel="manifest" href={withBase("/site.webmanifest")} />
           <meta name="theme-color" content="#0b1430" />
         </Head>
         <body>

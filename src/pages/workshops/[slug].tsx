@@ -9,6 +9,7 @@ import Layout, { Arrow, PageHead } from "../../components/Site";
 import { meetingGroups } from "../../data/meetings";
 import { getWorkshop, workshops, type WorkshopSlug } from "../../data/workshops";
 import { formatMeetingDate } from "../../lib/meetings";
+import { withBase } from "../../lib/base";
 
 interface Props {
   slug: WorkshopSlug;
@@ -35,9 +36,9 @@ const WorkshopPage: NextPage<Props> = ({ slug }) => {
           title={w.name}
           eyebrow={
             <nav className="pg-crumbs" aria-label="Breadcrumb">
-              <a href="/">Home</a>
+              <a href={withBase("/")}>Home</a>
               <span aria-hidden="true">/</span>
-              <a href="/workshops">Workshops</a>
+              <a href={withBase("/workshops")}>Workshops</a>
             </nav>
           }
           aside={<Shield color={w.color} icon={w.icons[w.icons.length > 1 ? 1 : 0]} size={170} />}
@@ -172,7 +173,7 @@ const WorkshopPage: NextPage<Props> = ({ slug }) => {
         {next ? (
           <section className="pg-section" aria-label="Next workshop">
             <div className="wrap">
-              <a className="link" href={`/workshops/${next.slug}`}>
+              <a className="link" href={withBase(`/workshops/${next.slug}`)}>
                 Next workshop: {next.name}
                 <Arrow />
               </a>

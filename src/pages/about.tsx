@@ -1,10 +1,12 @@
 import type { NextPage } from "next";
 import React from "react";
+import { AlumniBanners } from "../components/Banners";
 import { Shield } from "../components/Scene";
 import Layout, { PageHead } from "../components/Site";
 import { advisors, board } from "../data/people";
 import { site } from "../data/site";
 import { workshops } from "../data/workshops";
+import { withBase } from "../lib/base";
 
 /*
   Who runs the club, shown flat: everyone gets the same card. The board is grouped by the workshop each
@@ -46,7 +48,7 @@ const AboutPage: NextPage = () => {
             <ul className="teams">
               {workshops.map((w) => (
                 <li key={w.slug} className="team spot" style={{ "--c": w.color } as React.CSSProperties}>
-                  <a className="team__head" href={`/workshops/${w.slug}`}>
+                  <a className="team__head" href={withBase(`/workshops/${w.slug}`)}>
                     <Shield color={w.color} icon={w.icons[w.icons.length > 1 ? 1 : 0]} size={40} />
                     <span className="team__text">
                       <span className="team__name">{w.name}</span>
@@ -99,6 +101,16 @@ const AboutPage: NextPage = () => {
                 ))}
               </ul>
             </div>
+          </div>
+        </section>
+
+        <section className="pg-section alumni alumni--page" aria-labelledby="al-h">
+          <div className="wrap">
+            <div className="section__head">
+              <h2 id="al-h">Where our club alumni went</h2>
+              <p>Former club members have gone on to these schools.</p>
+            </div>
+            <AlumniBanners />
           </div>
         </section>
 

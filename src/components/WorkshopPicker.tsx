@@ -3,6 +3,7 @@ import { workshops } from "../data/workshops";
 import CodeCard from "./Code";
 import { Shield } from "./Scene";
 import { Arrow } from "./Site";
+import { withBase } from "../lib/base";
 
 /**
  * The five workshops as one list. Pointing at (or tabbing to) a workshop shows a few lines of the code
@@ -20,7 +21,7 @@ export default function WorkshopPicker() {
           <li key={ws.slug}>
             <a
               className={`picker__row spot${i === active ? " is-active" : ""}`}
-              href={`/workshops/${ws.slug}`}
+              href={withBase(`/workshops/${ws.slug}`)}
               style={{ "--c": ws.color } as React.CSSProperties}
               onMouseEnter={() => setActive(i)}
               onFocus={() => setActive(i)}

@@ -14,11 +14,11 @@ export const faq: FaqItem[] = [
   },
   {
     q: "Can I switch workshops partway through?",
-    a: "You pick a new workshop for the last five meetings. To switch sooner, ask an advisor.",
+    a: "You pick a new workshop for the last five meetings. To switch sooner, ask a board member.",
   },
   {
     // Source: 2026–27 kickoff slides. Confirm the amounts each year.
     q: "Does the club have fees?",
-    a: "Two, as listed at the kickoff: the district’s $35 Pay to Participate fee on Community Pass and $15 club dues.",
+    a: "Yes, two. There’s the district’s $35 Pay to Participate fee, which you pay on Community Pass, and $15 in club dues.",
   },
 ];

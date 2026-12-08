@@ -1,4 +1,5 @@
 import React from "react";
+import { clubEvents } from "../data/events";
 import { meetingGroups, meetings } from "../data/meetings";
 import { daysBetween, findNextMeeting, formatMeetingDate, meetingStatus, relativeDayLabel, type ClubClock } from "../lib/meetings";
 import { useClubClock } from "../lib/useClubClock";
@@ -78,6 +79,29 @@ function ShipMark() {
 
 const wobble = (i: number) => 50 + Math.sin(i * 1.35) * 24;
 
+/** The year's hackathon, once its date is set. */
+export const hackathon = clubEvents.find((e) => e.status === "upcoming" && e.date);
+
+/** Where a date falls on the route (the route's height between the two meetings around it). */
+function routeY(date: string) {
+  const i = meetings.findIndex((m) => m.date > date);
+  if (i <= 0) return wobble(i < 0 ? meetings.length - 1 : 0);
+  const a = meetings[i - 1];
+  const b = meetings[i];
+  if (!a || !b) return 50;
+  const k = (pos(date) - pos(a.date)) / Math.max(0.001, pos(b.date) - pos(a.date));
+  return wobble(i - 1) + (wobble(i) - wobble(i - 1)) * k;
+}
+
+/** "In 116 days" until a date, worked out in New York time; nothing until the browser knows today. */
+export function DaysUntil({ date, className = "" }: { date: string; className?: string }) {
+  const clock = useClubClock();
+  if (!clock) return null;
+  const d = daysBetween(clock.today, date);
+  if (d < 0) return null;
+  return <span className={className}>{d === 0 ? "Today!" : d === 1 ? "Tomorrow" : `${d} days to go`}</span>;
+}
+
 /** The longest stretch between two meetings, where an old sea chart would draw a sea serpent. */
 const widest = meetings.slice(1).reduce(
   (best, m, i) => {
@@ -104,7 +128,7 @@ function Serpent() {
         </g>
         <path d="M0 45 q 9 -5 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0" stroke="rgba(255,255,255,.4)" strokeWidth="2" fill="none" />
       </svg>
-      <span>here be dragons</span>
+      <span>{Math.round(widest.gap / 7)} weeks between meetings</span>
     </div>
   );
 }
@@ -150,6 +174,12 @@ export function YearTrace() {
             <path d={route} className="voyage__sailed" clipPath="url(#voyage-sailed)" vectorEffect="non-scaling-stroke" />
           </svg>
           <Serpent />
+          {hackathon?.date && hackathon.date >= first && hackathon.date <= last ? (
+            <div className="voyage__event" style={{ left: `${pos(hackathon.date)}%`, top: `${routeY(hackathon.date)}%` }}>
+              <span className="voyage__flag" aria-hidden="true" />
+              <span className="voyage__event-label">Hackathon, {formatMeetingDate(hackathon.date, "monthDay")}</span>
+            </div>
+          ) : null}
           <ol className="voyage__stops" aria-label="2026–27 meeting dates">
             {meetings.map((m, i) => {
               const s = statusOf(m.date, clock, nextDate);
@@ -245,6 +275,18 @@ export function calendarFile(): string {
     "PRODID:-//SBHS CS Club//Meetings//EN",
     "CALSCALE:GREGORIAN",
     "X-WR-CALNAME:SBHS CS Club",
+    ...(hackathon?.date
+      ? [
+          "BEGIN:VEVENT",
+          `UID:hackathon-${hackathon.date}@sbcsclub`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART;VALUE=DATE:${day(hackathon.date)}`,
+          `DTEND;VALUE=DATE:${nextDay(hackathon.date)}`,
+          "SUMMARY:SBHS CS Club hackathon",
+          "DESCRIPTION:Details will be posted in Google Classroom.",
+          "END:VEVENT",
+        ]
+      : []),
     ...meetings.flatMap((m) => [
       "BEGIN:VEVENT",
       `UID:${m.date}@sbcsclub`,

@@ -5,6 +5,7 @@ import CodeCard from "../../components/Code";
 import { Shield } from "../../components/Scene";
 import Layout, { Arrow, PageHead } from "../../components/Site";
 import { pastWorkshops, workshops, workshopsYear } from "../../data/workshops";
+import { withBase } from "../../lib/base";
 
 const WorkshopsPage: NextPage = () => (
   <Layout
@@ -29,11 +30,11 @@ const WorkshopsPage: NextPage = () => (
                   <div className="ws-card__icons">
                     <Shield color={w.color} size={56} icon={w.icons[w.icons.length > 1 ? 1 : 0]} />
                     {w.icons.map((ic) => (
-                      <img key={ic.file} src={`/assets/icons/${ic.file}`} alt={ic.name} width={26} height={26} loading="lazy" />
+                      <img key={ic.file} src={withBase(`/assets/icons/${ic.file}`)} alt={ic.name} width={26} height={26} loading="lazy" />
                     ))}
                   </div>
                   <h2>
-                    <a href={`/workshops/${w.slug}`}>{w.name}</a>
+                    <a href={withBase(`/workshops/${w.slug}`)}>{w.name}</a>
                   </h2>
                   <p>{w.summary}</p>
                   <dl className="ws-card__facts">
@@ -52,7 +53,7 @@ const WorkshopsPage: NextPage = () => (
                       <dd>{w.leads.join(", ")}</dd>
                     </div>
                   </dl>
-                  <a className="btn btn--line" href={`/workshops/${w.slug}`}>
+                  <a className="btn btn--line" href={withBase(`/workshops/${w.slug}`)}>
                     Open the workshop <Arrow />
                   </a>
                 </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { withBase } from "../lib/base";
 
 const KEYWORDS = new Set([
   "import", "as", "for", "in", "if", "elif", "else", "while", "return", "def", "and", "or", "not",
@@ -61,7 +62,7 @@ export default function CodeCard({ file, code, icon, footer, revealKey }: CodeCa
       <figcaption className="codecard__tab">
         {icon ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/assets/icons/${icon.file}`} alt="" width={14} height={14} />
+          <img src={withBase(`/assets/icons/${icon.file}`)} alt="" width={14} height={14} />
         ) : null}
         <span>{file}</span>
       </figcaption>

@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "./node_modules/.bin/next build",
+    "build:pages": "export GITHUB_PAGES=true NEXT_PUBLIC_BASE_PATH=/sbcsclub-website && ./node_modules/.bin/next build && ./node_modules/.bin/next export -o out && touch out/.nojekyll",
     "dev": "./node_modules/.bin/next dev",
     "lint": "./node_modules/.bin/next lint",
     "start": "./node_modules/.bin/next start",

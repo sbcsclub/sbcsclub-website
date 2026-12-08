@@ -2,7 +2,8 @@ import type { NextPage } from "next";
 import React, { useRef } from "react";
 import { AuroraGL, CountUp, KineticTitle, Marquee, ShootingStars, Snow } from "../components/Fx";
 import Gallery from "../components/Gallery";
-import { NextMeetingChip, YearTrace } from "../components/Meetings";
+import { AlumniBanners } from "../components/Banners";
+import { DaysUntil, hackathon, NextMeetingChip, YearTrace } from "../components/Meetings";
 import Pic from "../components/Photo";
 import { HeroScene, WaveEdge } from "../components/Scene";
 import Layout, { Arrow, JoinButton } from "../components/Site";
@@ -12,7 +13,9 @@ import { meetingLogistics, meetings } from "../data/meetings";
 import { advisors, board } from "../data/people";
 import { getPhoto, photosInGroup } from "../data/photos";
 import { site } from "../data/site";
+import { formatMeetingDate } from "../lib/meetings";
 import { workshops } from "../data/workshops";
+import { withBase } from "../lib/base";
 
 /*
   Homepage: a short voyage through the club's world, each stop handing off to a page in the top tabs.
@@ -24,7 +27,8 @@ import { workshops } from "../data/workshops";
   5 a meeting     four steps
   6 hackathon     a warm hall, three photos                     -> /hackathons
   7 the crew      the executive board, equal cards              -> /about
-  8 questions
+  8 alumni        banners (with logos) for the colleges former club members went to
+  9 questions
 */
 
 const LOGBOOK = [
@@ -115,7 +119,7 @@ const Home: NextPage = () => {
           </p>
           <div className="btn-row">
             <JoinButton className="magnetic" />
-            <a className="btn btn--ghost" href="/workshops">
+            <a className="btn btn--ghost" href={withBase("/workshops")}>
               See the workshops
             </a>
           </div>
@@ -180,7 +184,7 @@ const Home: NextPage = () => {
                 {meetings.length} stops, all on Tuesdays after school. {meetingLogistics.pickup} Come to at least half of
                 them to get club credit.
               </p>
-              <a className="link link--light" href="/calendar">
+              <a className="link link--light" href={withBase("/calendar")}>
                 Full calendar <Arrow />
               </a>
             </div>
@@ -201,7 +205,7 @@ const Home: NextPage = () => {
                 one for the last five.
               </p>
             </div>
-            <a className="btn btn--line" href="/workshops">
+            <a className="btn btn--line" href={withBase("/workshops")}>
               All workshop details <Arrow />
             </a>
           </div>
@@ -253,8 +257,14 @@ const Home: NextPage = () => {
               In March 2026, teams took over the cafeteria to build projects on their laptops. Between coding sessions,
               they tried to crack a lockbox puzzle.
             </p>
-            <p className="muted">The 2026–27 date hasn’t been announced yet. We’ll post it in Google Classroom.</p>
-            <a className="btn btn--gold" href="/hackathons">
+            {hackathon?.date ? (
+              <p className="hack__next">
+                <span>Next hackathon</span>
+                <strong>{formatMeetingDate(hackathon.date, "long")}</strong>
+                <DaysUntil date={hackathon.date} className="hack__count" />
+              </p>
+            ) : null}
+            <a className="btn btn--gold" href={withBase("/hackathons")}>
               Hackathon photos and video <Arrow />
             </a>
           </div>
@@ -278,7 +288,7 @@ const Home: NextPage = () => {
               A board of {board.length} students runs the club and teaches every workshop. {advisors.join(", ")} are our
               teacher advisors.
             </p>
-            <a className="btn btn--line" href="/about">
+            <a className="btn btn--line" href={withBase("/about")}>
               Meet the whole board <Arrow />
             </a>
           </div>
@@ -296,7 +306,19 @@ const Home: NextPage = () => {
         </div>
       </section>
 
-      {/* 8. Questions */}
+      {/* 8. Where our club alumni went */}
+      <section className="alumni" aria-labelledby="al-h">
+        <div className="wrap">
+          <div className="section__head">
+            <h2 id="al-h">Where our club alumni went</h2>
+            <p>Former club members have gone on to these schools.</p>
+          </div>
+          <AlumniBanners />
+        </div>
+        <WaveEdge color="var(--ice)" className="wave-edge--bottom" />
+      </section>
+
+      {/* 9. Questions */}
       <section className="section section--ice" aria-labelledby="q-h">
         <div className="wrap faq-grid">
           <div className="section__head">

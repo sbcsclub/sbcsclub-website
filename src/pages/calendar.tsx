@@ -1,10 +1,12 @@
 import type { NextPage } from "next";
 import React from "react";
-import { calendarFile, RoundLists, YearTrace } from "../components/Meetings";
+import { calendarFile, DaysUntil, hackathon, RoundLists, YearTrace } from "../components/Meetings";
 import { WaveEdge } from "../components/Scene";
 import Layout, { JoinButton, PageHead } from "../components/Site";
+import { withBase } from "../lib/base";
 import { meetingLogistics, meetings } from "../data/meetings";
 import { site } from "../data/site";
+import { formatMeetingDate } from "../lib/meetings";
 
 const CalendarPage: NextPage = () => (
   <Layout
@@ -35,6 +37,13 @@ const CalendarPage: NextPage = () => (
 
       <section className="pg-section" aria-labelledby="rounds-h">
         <div className="wrap">
+          {hackathon?.date ? (
+            <a className="hack-callout" href={withBase("/hackathons")}>
+              <span className="hack-callout__label">Also on the calendar</span>
+              <strong>Club hackathon, {formatMeetingDate(hackathon.date, "long")}</strong>
+              <DaysUntil date={hackathon.date} className="hack__count" />
+            </a>
+          ) : null}
           <h2 id="rounds-h">Every date</h2>
           <RoundLists />
         </div>

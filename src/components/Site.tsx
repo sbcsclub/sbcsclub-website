@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { site } from "../data/site";
 import { AuroraGL, KineticTitle, ShootingStars, Snow, useSiteFx } from "./Fx";
 import { MiniScene, SunsetScene, WaveEdge } from "./Scene";
+import Terminal, { openTerminal } from "./Terminal";
+import { withBase } from "../lib/base";
 
 /** The site's pages, one tab each. */
 export const PAGES = [
@@ -41,9 +43,9 @@ export function JoinButton({ tone = "gold", className = "" }: { tone?: "gold" | 
 
 function Logo() {
   return (
-    <a className="logo" href="/" aria-label={`${site.shortName}, home`}>
+    <a className="logo" href={withBase("/")} aria-label={`${site.shortName}, home`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/logo-mark-64.png" alt="" width={34} height={34} />
+      <img src={withBase("/brand/logo-mark-64.png")} alt="" width={34} height={34} />
       <span>SBHS CS Club</span>
     </a>
   );
@@ -71,7 +73,7 @@ function Nav() {
           {PAGES.map((p) => {
             const current = isCurrent(p.href, pathname);
             return (
-              <a key={p.href} href={p.href} className={current ? "is-current" : undefined} aria-current={current ? "page" : undefined}>
+              <a key={p.href} href={withBase(p.href)} className={current ? "is-current" : undefined} aria-current={current ? "page" : undefined}>
                 {p.label}
               </a>
             );
@@ -137,7 +139,7 @@ function Closing() {
           </div>
           <div className="join__action">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="join__mascot" src="/sbcsclub/logo-outline.png" alt="" width={150} height={150} loading="lazy" />
+            <img className="join__mascot" src={withBase("/sbcsclub/logo-outline.png")} alt="" width={150} height={150} loading="lazy" />
             <CopyCode />
             <JoinButton tone="gold" className="btn--lg magnetic" />
           </div>
@@ -149,13 +151,18 @@ function Closing() {
             <div className="footer__brand">
               <Logo />
               <p>Student-led coding workshops at South Brunswick High School.</p>
+              <button type="button" className="term-open" onClick={openTerminal}>
+                <span className="term-open__icon" aria-hidden="true">&gt;_</span>
+                Open the club terminal
+                <kbd aria-label="or press the backtick key">`</kbd>
+              </button>
             </div>
             <div className="footer__col">
               <h2>Pages</h2>
               <ul>
                 {PAGES.slice(1).map((p) => (
                   <li key={p.href}>
-                    <a href={p.href}>{p.label}</a>
+                    <a href={withBase(p.href)}>{p.label}</a>
                   </li>
                 ))}
               </ul>
@@ -260,6 +267,7 @@ export default function Layout({ children, ...seo }: SeoProps & { children: Reac
       <Nav />
       <main id="top">{children}</main>
       <Closing />
+      <Terminal pages={PAGES} />
     </>
   );
 }

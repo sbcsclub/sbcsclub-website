@@ -552,7 +552,7 @@ dialog.viewer::backdrop { background: rgba(7, 12, 30, 0.95); }
 .serpent span { position: absolute; left: 50%; top: 100%; transform: translateX(-50%) rotate(-4deg); font-family: var(--hand); font-size: 1.3rem; font-weight: 700; color: #7ff0c2; white-space: nowrap; }
 
 /* the nav's progress line: gold to aurora, as far as you've scrolled */
-.nav::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: linear-gradient(90deg, var(--gold), #5ef2b0, #9b7bff); transform-origin: left; transform: scaleX(0); }
+.nav::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: linear-gradient(90deg, #138f7f, #2fd59a 30%, #5ef2b0 50%, #6fe3d9 68%, #7fa4ff 86%, #9b7bff); box-shadow: 0 0 8px rgba(94, 242, 176, 0.55); transform-origin: left; transform: scaleX(0); }
 
 /* card spotlights that follow the cursor, buttons that lean toward it, shields that flip */
 .spot { background-image: radial-gradient(260px circle at var(--sx, -300px) var(--sy, -300px), color-mix(in srgb, var(--c, var(--gold)) 18%, transparent), transparent 70%); }
@@ -616,7 +616,12 @@ dialog.viewer::backdrop { background: rgba(7, 12, 30, 0.95); }
 .snow { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
 
 /* a warm lantern that follows the cursor through dark sections */
-.lantern { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(420px circle at var(--gx, -999px) var(--gy, -999px), rgba(255, 205, 130, 0.13), transparent 65%); }
+/* the light works by distance: its centre can sit outside the section, so the nearest edge still glows */
+@property --gx { syntax: "<length>"; inherits: true; initial-value: -999px; }
+@property --gy { syntax: "<length>"; inherits: true; initial-value: -999px; }
+[data-lantern] { transition: --gx 0.22s cubic-bezier(0.25, 0.8, 0.3, 1), --gy 0.22s cubic-bezier(0.25, 0.8, 0.3, 1); }
+.lantern { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s var(--ease); background: radial-gradient(360px circle at var(--gx, -999px) var(--gy, -999px), rgba(255, 205, 130, 0.11), rgba(255, 205, 130, 0.075) 22%, rgba(255, 205, 130, 0.035) 48%, rgba(255, 205, 130, 0.01) 70%, transparent 88%); }
+.lantern-on .lantern { opacity: 1; }
 .section--hall > .wrap { z-index: 2; }
 
 /* the hero's words drift up and fade as you scroll past them */
@@ -645,12 +650,78 @@ dialog.viewer::backdrop { background: rgba(7, 12, 30, 0.95); }
 /* photo pages: every photo pinned up as a polaroid */
 .gal--polaroid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 32px; padding-top: 16px; }
 
+
+/* ---------------------------------------------------------------- the 2027 hackathon, sponsors, alumni */
+
+/* the next hackathon's date and countdown */
+.hack__next { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 18px; border-radius: 16px; background: rgba(255, 190, 110, 0.12); box-shadow: inset 0 0 0 1.5px rgba(255, 190, 110, 0.35); }
+.hack__next span:first-child { width: 100%; font-size: 0.85rem; color: #f2c8a8; }
+.hack__next strong { font-size: 1.2rem; font-stretch: 104%; color: #fff; }
+.hack__count { padding: 3px 10px; border-radius: 999px; background: var(--gold); color: var(--gold-ink); font-size: 0.85rem; font-weight: 700; }
+.hack__next--head { margin-top: 4px; background: rgba(11, 20, 48, 0.55); box-shadow: inset 0 0 0 1.5px var(--line-dark); backdrop-filter: blur(6px); }
+.hack__next--head span:first-child { color: var(--muted-dark); }
+.hack-callout { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: 40px; padding: 18px 22px; border-radius: 18px; background: linear-gradient(100deg, #2a1220, #4a1e22); color: #fff; text-decoration: none; box-shadow: 0 18px 30px -22px rgba(42, 18, 32, 0.8); transition: transform 0.2s var(--ease); }
+.hack-callout:hover { transform: translateY(-2px); }
+.hack-callout__label { width: 100%; font-size: 0.85rem; color: #f2c8a8; }
+.hack-callout strong { font-size: 1.2rem; font-stretch: 104%; }
+
+/* the hackathon on the sea chart: a gold flag on the route */
+.voyage__event { position: absolute; z-index: 2; width: 0; height: 0; }
+.voyage__flag { position: absolute; left: -1px; bottom: 0; width: 2px; height: 58px; background: #f3ead6; }
+.voyage__flag::after { content: ""; position: absolute; left: 2px; top: 0; width: 26px; height: 18px; background: var(--gold); clip-path: polygon(0 0, 100% 50%, 0 100%); animation: flap 1.4s ease-in-out infinite alternate; transform-origin: left center; }
+.voyage__event-label { position: absolute; bottom: 62px; left: -6px; font-family: var(--hand); font-size: 1.35rem; font-weight: 700; color: var(--gold); white-space: nowrap; transform: rotate(-4deg); }
+
+/* past sponsors: Viking banners on one pole */
+.banners { position: relative; margin-top: 48px; padding-top: 18px; }
+.banners__pole { position: absolute; left: -2%; right: -2%; top: 0; height: 14px; border-radius: 7px; background: linear-gradient(180deg, #b07642, #6a3f22); box-shadow: 0 6px 12px -6px rgba(0, 0, 0, 0.5); }
+.banners__pole::before, .banners__pole::after { content: ""; position: absolute; top: -6px; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); box-shadow: inset 0 0 0 4px #b98700; }
+.banners__pole::before { left: -6px; }
+.banners__pole::after { right: -6px; }
+.banners__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.banner { position: relative; transform-origin: 50% 0; transition: transform 0.6s var(--ease); }
+.banner::before { content: ""; position: absolute; left: 22%; right: 22%; top: -18px; height: 22px; border-left: 2px solid #3b2414; border-right: 2px solid #3b2414; }
+.banner:hover { transform: rotate(-1.5deg); }
+.banner__cloth { position: relative; display: grid; gap: 14px; justify-items: center; align-content: start; min-height: 330px; padding: 40px 28px 78px; text-align: center; color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 88%, #fff), var(--c) 40%, color-mix(in srgb, var(--c) 70%, #0b1430)); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); box-shadow: inset 0 0 0 6px rgba(252, 192, 1, 0.55); }
+.banner__cloth::before { content: ""; position: absolute; inset: 14px 14px auto; height: 2px; background: rgba(252, 192, 1, 0.7); }
+.banner__year { padding: 4px 12px; border-radius: 999px; background: var(--gold); color: var(--gold-ink); font-size: 0.82rem; font-weight: 800; }
+.banner__name { font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 850; font-stretch: 112%; letter-spacing: -0.03em; line-height: 0.95; text-shadow: 0 4px 18px rgba(0, 0, 0, 0.25); }
+.banner__plaque { display: grid; place-items: center; width: 132px; height: 132px; padding: 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px var(--gold), 0 10px 20px -8px rgba(0, 0, 0, 0.5); transition: transform 0.3s var(--ease); }
+.banner__plaque--wide { width: 88%; height: 96px; padding: 14px 18px; border-radius: 16px; }
+.banner__plaque:hover { transform: scale(1.04); }
+.banner__plaque img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.banner__plaque:not(.banner__plaque--wide) img { border-radius: 22%; }
+.banner__name--small { font-size: 1.3rem; }
+.banner__link { color: #fff; font-weight: 600; text-underline-offset: 4px; text-decoration-color: var(--gold); }
+.banner--open { --c: #14203f; }
+.banner--open .banner__cloth { background: repeating-linear-gradient(135deg, #14203f 0 18px, #182752 18px 36px); box-shadow: inset 0 0 0 3px rgba(252, 192, 1, 0.8); }
+.banner__date { display: grid; gap: 8px; justify-items: center; color: rgba(255, 255, 255, 0.85); font-weight: 600; }
+.banner__cta { margin-top: 6px; }
+
+/* where club alumni went: college banners, each with its logo, on a night band */
+.alumni { position: relative; color: #fff; padding: 112px 0 170px; background: radial-gradient(1.4px 1.4px at 12% 20%, #fff 50%, transparent 52%), radial-gradient(1.2px 1.2px at 30% 70%, #fff 50%, transparent 52%), radial-gradient(1.6px 1.6px at 52% 14%, #fff 50%, transparent 52%), radial-gradient(1.2px 1.2px at 74% 60%, #fff 50%, transparent 52%), radial-gradient(1.4px 1.4px at 90% 24%, #fff 50%, transparent 52%), radial-gradient(900px 300px at 50% 0%, rgba(155, 123, 255, 0.18), transparent 70%), var(--night); }
+.alumni::before { content: ""; position: absolute; left: 0; right: 0; top: -55px; height: 56px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 56' preserveAspectRatio='none'%3E%3Cpath d='M0 30 C 200 6, 420 50, 720 28 S 1240 8, 1440 30 L1440 56 L0 56 Z' fill='%230b1430'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.alumni .section__head p { color: var(--muted-dark); }
+.alumni--page { padding: 96px 0; margin-top: 56px; }
+.colleges { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 30px 18px; margin-top: 56px; }
+.college { position: relative; padding-top: 10px; transform-origin: 50% 0; transition: transform 0.6s var(--ease); filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.4)); }
+.college::before { content: ""; position: absolute; left: -6px; right: -6px; top: 0; height: 9px; border-radius: 5px; background: linear-gradient(180deg, #c98a4e, #6a3f22); }
+.college:nth-child(odd) { transform: rotate(-1.5deg); }
+.college:nth-child(even) { transform: rotate(1.5deg); }
+.college:hover { animation: swing 1.1s var(--ease); }
+@keyframes swing { 25% { transform: rotate(7deg); } 55% { transform: rotate(-4deg); } 80% { transform: rotate(2deg); } }
+.college__cloth { display: grid; justify-items: center; align-content: start; gap: 14px; min-height: 230px; padding: 22px 10px 46px; background: var(--a); box-shadow: inset 6px 0 0 var(--b), inset -6px 0 0 var(--b); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%); text-align: center; }
+.college__plaque { display: grid; place-items: center; width: 100%; max-width: 128px; aspect-ratio: 1; padding: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--b), 0 6px 14px rgba(0, 0, 0, 0.25); }
+.college__plaque img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.college__name { font-size: 0.98rem; font-weight: 800; font-stretch: 106%; line-height: 1.15; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+
 /* ---------------------------------------------------------------- under 1100 */
 @media (max-width: 1099px) {
   :root { --gutter: 32px; }
   .nav__tabs a:not(.btn) { padding: 0 10px; }
   .nav__tabs a:not(.btn)::after { left: 10px; right: 10px; }
   .teams { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .colleges { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 26px 12px; }
+  .college__name { font-size: 0.86rem; }
 }
 
 /* ---------------------------------------------------------------- under 1024: six tabs fold into a menu */
@@ -695,6 +766,9 @@ dialog.viewer::backdrop { background: rgba(7, 12, 30, 0.95); }
   .teams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .roles { grid-template-columns: 1fr; gap: 40px; }
   .rounds { grid-template-columns: 1fr; }
+  .banners__list { grid-template-columns: 1fr; max-width: 420px; margin: 0 auto; }
+  .colleges { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .banners__pole { display: none; }
   .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 20px; }
   .ws-card { grid-template-columns: 1fr; gap: 32px; padding: 32px; }
 }
@@ -769,7 +843,59 @@ dialog.viewer::backdrop { background: rgba(7, 12, 30, 0.95); }
   .ws-card { padding: 24px; }
   .ws-card__code { display: none; }
   .round { padding: 18px; }
+  .colleges { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+  .alumni { padding: 80px 0 140px; }
   .round__list li { grid-template-columns: 6.2rem minmax(0, 1fr) auto; }
+}
+
+/* ---------------------------------------------------------------- round three: the club terminal (components/Terminal.tsx) */
+.term-open { justify-self: start; display: inline-flex; align-items: center; gap: 10px; margin-top: 4px; padding: 9px 12px 9px 10px; border: 1px solid var(--line-dark); border-radius: 999px; background: rgba(255, 255, 255, 0.04); color: #fff; font: 600 0.92rem/1 var(--font); cursor: pointer; transition: border-color 0.2s, background 0.2s, translate 0.2s var(--ease); }
+.term-open:hover { border-color: rgba(94, 242, 176, 0.55); background: rgba(94, 242, 176, 0.08); translate: 0 -1px; }
+.term-open:active { translate: 0 1px; }
+.term-open__icon { display: grid; place-items: center; width: 26px; height: 22px; border-radius: 6px; background: #0b1430; color: #5ef2b0; font: 700 0.75rem/1 var(--mono); }
+.term-open kbd { display: grid; place-items: center; min-width: 22px; height: 22px; border: 1px solid var(--line-dark); border-bottom-width: 2px; border-radius: 5px; color: var(--muted-dark); font: 600 0.8rem/1 var(--mono); }
+@media (hover: none) { .term-open kbd { display: none; } }
+
+dialog.term { width: min(760px, calc(100% - 32px)); max-height: min(560px, calc(100dvh - 48px)); padding: 0; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: var(--r-lg); background: rgba(10, 18, 44, 0.92); color: #dfe6f5; box-shadow: 0 40px 120px -20px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.3), 0 0 80px -30px rgba(94, 242, 176, 0.45); overflow: hidden; -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
+dialog.term[open] { display: flex; flex-direction: column; animation: term-in 0.38s var(--ease); }
+dialog.term::backdrop { background: rgba(5, 9, 24, 0.55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: fade-in 0.3s ease; }
+@keyframes term-in { from { opacity: 0; transform: translateY(18px) scale(0.97); } }
+@keyframes fade-in { from { opacity: 0; } }
+/* the aurora's colours along the top edge */
+dialog.term::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, #138f7f, #2fd59a, #5ef2b0, #6fe3d9, #7fa4ff, #9b7bff); }
+.term__bar { position: relative; display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 16px; border-bottom: 1px solid var(--line-dark); }
+.term__bar h2 { margin: 0 auto 0 0; font: 500 0.84rem/1 var(--mono); letter-spacing: 0; color: var(--muted-dark); }
+.term__dots { display: flex; gap: 7px; }
+.term__dots i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; }
+.term__dots i:nth-child(2) { background: #febc2e; }
+.term__dots i:nth-child(3) { background: #28c840; }
+.term__close { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--muted-dark); cursor: pointer; }
+.term__close:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.term__close svg { width: 15px; height: 15px; }
+.term__screen { flex: 1; min-height: 300px; overflow-y: auto; padding: 18px 20px 22px; font: 400 0.92rem/1.65 var(--mono); cursor: text; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.2) transparent; }
+.term__screen p, .term__screen div, .term__screen ul, .term__screen dl { margin: 0; max-width: none; }
+.term__in { color: #fff; margin-top: 10px !important; }
+.term__in:first-child { margin-top: 0 !important; }
+.term__prompt { color: #5ef2b0; font-weight: 600; white-space: nowrap; }
+.term__out { color: #c5cfe6; animation: term-line 0.28s var(--ease) both; }
+.term__out--err { color: #ff9d8a; }
+@keyframes term-line { from { opacity: 0; transform: translateY(4px); } }
+.term__out b { color: var(--gold); font-weight: 700; }
+.term__out a { color: #8fd8ff; text-underline-offset: 3px; }
+.term__out a:hover { color: #fff; }
+.term__help { display: grid; grid-template-columns: max-content 1fr; gap: 2px 22px; }
+.term__help dt { color: var(--gold); }
+.term__help dd { margin: 0; color: #c5cfe6; }
+.term__list { display: grid; gap: 2px; }
+.term__list span { color: #8590ad; }
+.term__pages { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.term__line { display: flex; align-items: baseline; gap: 10px; margin-top: 10px; }
+.term__line input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: #fff; font: inherit; caret-color: #5ef2b0; }
+@media (max-width: 599px) {
+  .term__screen { font-size: 0.84rem; padding: 14px 14px 18px; }
+  .term__help { grid-template-columns: 1fr; gap: 0; }
+  .term__help dd { margin-bottom: 6px; }
+  .term__line input { font-size: 16px; } /* no zoom on focus in iOS Safari */
 }
 
 /* ---------------------------------------------------------------- reduced motion */

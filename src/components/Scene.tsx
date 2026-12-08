@@ -4,6 +4,7 @@ import { meetings } from "../data/meetings";
 import { site } from "../data/site";
 import { findNextMeeting, formatMeetingDate } from "../lib/meetings";
 import { useClubClock } from "../lib/useClubClock";
+import { withBase } from "../lib/base";
 
 /*
   The club's world, drawn by hand in SVG: a fjord at night under the northern lights, and a Viking
@@ -116,7 +117,7 @@ export function Ship({ id, mono, note, subnote }: { id: string; mono?: string; n
           ))}
           <path d="M 40 -260 C 70 -190, 72 -120, 60 -56 L 130 -56 L 130 -260 Z" fill="#000" opacity="0.14" />
           <circle cx={0} cy={-158} r={50} fill="#17171b" stroke="#fcc001" strokeWidth="3" />
-          <image href="/sbcsclub/logo-outline.png" x={-42} y={-200} width={84} height={84} />
+          <image href={withBase("/sbcsclub/logo-outline.png")} x={-42} y={-200} width={84} height={84} />
         </g>
       )}
       <path className="pennant" d="M 6 -288 L 54 -278 L 6 -266 Z" fill={mono ?? "#d4472f"} />
@@ -510,10 +511,143 @@ export function MiniScene({ host, aurora }: { host?: React.RefObject<HTMLElement
 }
 
 /** A wavy edge where one section meets the next. */
+const WAVE_PATH = "M0 34 C 180 8, 360 8, 540 30 S 900 56, 1080 30 S 1320 10, 1440 26 L1440 60 L0 60 Z";
+/** The same curve as three cubic pieces (the S commands written out), so the ripple can sample it. */
+type Pt = [number, number];
+const WAVE_CURVE: [Pt, Pt, Pt, Pt][] = [
+  [[0, 34], [180, 8], [360, 8], [540, 30]],
+  [[540, 30], [720, 52], [900, 56], [1080, 30]],
+  [[1080, 30], [1260, 4], [1320, 10], [1440, 26]],
+];
+const RIPPLE_POINTS = 73; // every 20 units across the 1440-wide wave
+
+/** Reads a number from an array, 0 past either end. */
+const at = (list: ArrayLike<number>, i: number) => list[i] ?? 0;
+
+/** A point on a cubic Bézier at t. */
+function bezier([a, b, c, d]: [Pt, Pt, Pt, Pt], t: number): Pt {
+  const u = 1 - t;
+  const w0 = u * u * u;
+  const w1 = 3 * u * u * t;
+  const w2 = 3 * u * t * t;
+  const w3 = t * t * t;
+  return [w0 * a[0] + w1 * b[0] + w2 * c[0] + w3 * d[0], w0 * a[1] + w1 * b[1] + w2 * c[1] + w3 * d[1]];
+}
+
+/** The wave's height at each ripple point, read off the curve. */
+function waveHeights(): number[] {
+  const pts: Pt[] = WAVE_CURVE.flatMap((piece) => Array.from({ length: 121 }, (_, i) => bezier(piece, i / 120)));
+  return Array.from({ length: RIPPLE_POINTS }, (_, i) => {
+    const x = (i * 1440) / (RIPPLE_POINTS - 1);
+    const j = Math.max(1, pts.findIndex((p) => p[0] >= x));
+    const [x0, y0] = pts[j - 1] ?? [0, 34];
+    const [x1, y1] = pts[j] ?? [1440, 26];
+    return x1 === x0 ? y1 : y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+  });
+}
+
+/**
+ * The wavy edge where one section meets the next. It's live water: moving the cursor across it pushes the
+ * surface, the ripples travel along it and settle, and a click (or a tap) near it makes a splash. A small
+ * spring simulation runs only while the water is moving; otherwise it's the plain curve.
+ */
 export function WaveEdge({ color, className = "" }: { color: string; className?: string }) {
+  const svg = useRef<SVGSVGElement | null>(null);
+  const path = useRef<SVGPathElement | null>(null);
+
+  useEffect(() => {
+    const el = svg.current;
+    const shape = path.current;
+    if (!el || !shape || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const base = waveHeights();
+    const N = base.length;
+    const step = 1440 / (N - 1);
+    const d = new Float32Array(N); // how far each point sits below its resting height (viewBox units)
+    const v = new Float32Array(N);
+    const y = (i: number) => at(base, i) + at(d, i);
+    let raf = 0;
+    let visible = false;
+    let lastX: number | null = null;
+    let lastY: number | null = null;
+
+    const render = () => {
+      let out = `M0 ${y(0).toFixed(1)}`;
+      for (let i = 1; i < N; i++) {
+        const x0 = (i - 1) * step;
+        out += ` Q${x0.toFixed(1)} ${y(i - 1).toFixed(1)} ${(x0 + step / 2).toFixed(1)} ${((y(i - 1) + y(i)) / 2).toFixed(1)}`;
+      }
+      out += ` L1440 ${y(N - 1).toFixed(1)} L1440 60 L0 60 Z`;
+      shape.setAttribute("d", out);
+    };
+    const tick = () => {
+      raf = 0;
+      let energy = 0;
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < N; i++) {
+          const here = at(d, i);
+          const left = i > 0 ? at(d, i - 1) : here;
+          const right = i < N - 1 ? at(d, i + 1) : here;
+          v[i] = (at(v, i) + 0.2 * (left + right - 2 * here) - 0.012 * here) * 0.985;
+        }
+        for (let i = 0; i < N; i++) {
+          d[i] = Math.max(-24, Math.min(24, at(d, i) + at(v, i)));
+          energy += Math.abs(at(d, i)) + Math.abs(at(v, i));
+        }
+      }
+      if (energy < 0.4) {
+        d.fill(0);
+        v.fill(0);
+        shape.setAttribute("d", WAVE_PATH);
+        return;
+      }
+      render();
+      raf = requestAnimationFrame(tick);
+    };
+    const wake = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    /** Pushes the water near a screen point (positive pushes it down), if the point is close enough. */
+    const push = (clientX: number, clientY: number, amount: number, reach: number) => {
+      const r = el.getBoundingClientRect();
+      if (clientX < r.left || clientX > r.right) return;
+      const i = Math.round(((clientX - r.left) / r.width) * (N - 1));
+      const gap = Math.abs(clientY - (r.top + (y(i) / 60) * r.height));
+      if (gap > reach) return;
+      const f = 1 - gap / reach;
+      for (let j = -3; j <= 3; j++) {
+        if (i + j >= 0 && i + j < N) v[i + j] = at(v, i + j) + amount * f * Math.exp(-(j * j) / 3);
+      }
+      wake();
+    };
+    const onMove = (e: PointerEvent) => {
+      const dx = lastX === null ? 0 : e.clientX - lastX;
+      const dy = lastY === null ? 0 : e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      if (!visible || e.pointerType !== "mouse") return;
+      const amount = Math.max(-3.2, Math.min(3.2, dy * 0.16 + Math.min(Math.abs(dx), 40) * 0.035));
+      if (Math.abs(amount) > 0.05) push(e.clientX, e.clientY, amount, 46);
+    };
+    const onDown = (e: PointerEvent) => {
+      if (visible) push(e.clientX, e.clientY, 7, 70);
+    };
+    const io = new IntersectionObserver(([entry]) => {
+      visible = !!entry?.isIntersecting;
+    });
+    io.observe(el);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onDown);
+    };
+  }, []);
+
   return (
-    <svg className={`wave-edge ${className}`} viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path d="M0 34 C 180 8, 360 8, 540 30 S 900 56, 1080 30 S 1320 10, 1440 26 L1440 60 L0 60 Z" style={{ fill: color }} />
+    <svg ref={svg} className={`wave-edge ${className}`} viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path ref={path} d={WAVE_PATH} style={{ fill: color }} />
     </svg>
   );
 }
@@ -559,7 +693,7 @@ export function SunsetScene() {
 export function Shield({ color, icon, size = 48 }: { color: string; icon?: { file: string; name: string }; size?: number }) {
   return (
     <span className="shield" style={{ "--c": color, "--s": `${size}px` } as React.CSSProperties} aria-hidden="true">
-      {icon ? <img src={`/assets/icons/${icon.file}`} alt="" width={size * 0.36} height={size * 0.36} /> : null}
+      {icon ? <img src={withBase(`/assets/icons/${icon.file}`)} alt="" width={size * 0.36} height={size * 0.36} /> : null}
     </span>
   );
 }

@@ -2,6 +2,7 @@ import type { NextPage } from "next";
 import React from "react";
 import Layout, { PageHead } from "../components/Site";
 import { workshops } from "../data/workshops";
+import { withBase } from "../lib/base";
 
 const NotFound: NextPage = () => (
   <Layout title="Page not found" path="/404" noindex>
@@ -9,7 +10,7 @@ const NotFound: NextPage = () => (
       <PageHead labelledBy="nf-h" title="Lost at sea">
         <p className="t-lead">That page doesn’t exist. The link may be old.</p>
         <div className="btn-row">
-          <a className="btn btn--gold" href="/">
+          <a className="btn btn--gold" href={withBase("/")}>
             Sail back home
           </a>
         </div>
@@ -23,7 +24,7 @@ const NotFound: NextPage = () => (
             {workshops.map((w) => (
               <li key={w.slug}>
                 <span className="rows__name">
-                  <a className="link" href={`/workshops/${w.slug}`}>
+                  <a className="link" href={withBase(`/workshops/${w.slug}`)}>
                     {w.name}
                   </a>
                 </span>

@@ -1,15 +1,19 @@
 /* eslint-disable @next/next/no-img-element */
 import React, { useEffect, useRef, useState } from "react";
+import { withBase } from "../lib/base";
 
 /*
   The site's effects, each small and self-contained. Every one checks prefers-reduced-motion and either
   draws a single still frame or does nothing, and the canvas ones pause off screen and in background tabs.
-    AuroraGL      the northern lights as a WebGL shader (falls back to the SVG aurora without WebGL)
+    AuroraGL      the northern lights as a WebGL shader (falls back to the SVG aurora without WebGL); the curtains
+                  lean toward the cursor and brighten round it, and a click sends a ring of light through them
     KineticTitle  a headline whose letters swell wider, bolder and gold near the cursor (Archivo's axes)
     ShootingStars one now and then, and one wherever you click the sky
     CountUp       a number that counts up the first time it scrolls into view
     Marquee       a ticker that loops; hovering pauses it
     useGlobalFx   card spotlights that follow the cursor, and gold buttons that lean toward it
+    useSiteFx     all the page-wide ones: decoding headings, the lantern glow, and the ticker's scroll speed
+  The section edges (WaveEdge in Scene.tsx) ripple like water, and the terminal lives in Terminal.tsx.
 */
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -20,19 +24,26 @@ const finePointer = () => typeof window !== "undefined" && window.matchMedia("(h
 const VERT = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
 const FRAG = `
 precision mediump float;
-uniform vec2 r; uniform float t; uniform float m;
+uniform vec2 r; uniform float t; uniform float m; uniform vec3 q; uniform vec3 k;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
   return mix(mix(h(i),h(i+vec2(1.,0.)),u.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),u.x),u.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p*=2.03;a*=.5;}return v;}
+float ring(vec2 uv){
+  float d=length((uv-k.xy)*vec2(r.x/r.y,1.));
+  return exp(-pow((d-k.z*.5)*8.,2.))*exp(-k.z*1.1);
+}
 vec4 curtain(vec2 uv,float base,float amp,float freq,float speed,float height,vec3 c1,vec3 c2,float seed){
   float x=uv.x*freq+m*.35+seed;
   float line=base+amp*sin(x*1.7+t*speed)+amp*1.2*(fbm(vec2(x*.9,t*speed*.6+seed))-.5);
+  /* the curtain leans toward the cursor */
+  line+=clamp(q.y-line,-.14,.14)*.45*q.z*exp(-pow((uv.x-q.x)*3.,2.));
   float d=uv.y-line;
   float shape=exp(-max(d,0.)/height)*exp(-max(-d,0.)/.014);
   float rays=.45+.55*fbm(vec2(x*7.,t*.7+seed*3.));
   float fade=smoothstep(0.,.3,uv.x)*smoothstep(1.,.8,uv.x);
-  float a=shape*rays*fade;
+  float near=length((uv-q.xy)*vec2(r.x/r.y,1.));
+  float a=shape*rays*fade*(1.+.28*q.z*exp(-near*near*8.))*(1.+1.7*ring(uv));
   vec3 col=mix(c1,c2,clamp(d/height,0.,1.));
   return vec4(col*a,a);
 }
@@ -40,8 +51,11 @@ void main(){
   vec2 uv=gl_FragCoord.xy/r;
   vec4 a=curtain(uv,.42,.09,2.3,.22,.26,vec3(.37,.95,.69),vec3(.62,.48,1.),0.);
   vec4 b=curtain(uv,.62,.07,1.6,-.15,.18,vec3(.25,.82,.86),vec3(1.,.55,.82),4.);
-  vec4 c=a*.9+b*.6;
-  gl_FragColor=vec4(c.rgb,clamp(c.a,0.,.92));
+  vec4 c=a*.72+b*.48; /* about 20% softer than full strength */
+  /* a click sends a faint ring of light across the sky */
+  float g=ring(uv)*.12;
+  c+=vec4(vec3(.45,1.,.78)*g,g);
+  gl_FragColor=vec4(c.rgb,clamp(c.a,0.,.8));
 }`;
 
 export function AuroraGL({ host }: { host: React.RefObject<HTMLElement> }) {
@@ -80,6 +94,8 @@ export function AuroraGL({ host }: { host: React.RefObject<HTMLElement> }) {
     const uR = gl.getUniformLocation(prog, "r");
     const uT = gl.getUniformLocation(prog, "t");
     const uM = gl.getUniformLocation(prog, "m");
+    const uQ = gl.getUniformLocation(prog, "q");
+    const uK = gl.getUniformLocation(prog, "k");
 
     const SCALE = 0.5; // half resolution: the aurora is soft anyway, and it's four times cheaper
     const resize = () => {
@@ -88,10 +104,15 @@ export function AuroraGL({ host }: { host: React.RefObject<HTMLElement> }) {
       canvas.height = Math.max(1, Math.round(r.height * SCALE));
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
+    // q: the cursor in the canvas (0 to 1, y up) and how present it is; k: the last click and its age in seconds
+    const q = { x: 0.5, y: 0.5, z: 0, target: 0 };
+    const k = { x: 0, y: 0, age: 99 };
     const draw = (seconds: number, mouse: number) => {
       gl.uniform2f(uR, canvas.width, canvas.height);
       gl.uniform1f(uT, seconds);
       gl.uniform1f(uM, mouse);
+      gl.uniform3f(uQ, q.x, q.y, q.z);
+      gl.uniform3f(uK, k.x, k.y, k.age);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -109,13 +130,35 @@ export function AuroraGL({ host }: { host: React.RefObject<HTMLElement> }) {
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (!visible || document.hidden || now - last < 33) return; // about 30 frames a second
+      const dt = Math.min(0.1, (now - (last || now)) / 1000);
       last = now;
       mx += (target - mx) * 0.04;
+      q.z += (q.target - q.z) * 0.06;
+      if (k.age < 99) k.age = k.age > 4 ? 99 : k.age + dt;
       draw(18 + (now - start) / 1000, mx);
+    };
+    const toCanvas = (e: { clientX: number; clientY: number }) => {
+      const c = canvas.getBoundingClientRect();
+      return { x: (e.clientX - c.left) / c.width, y: 1 - (e.clientY - c.top) / c.height };
     };
     const onMove = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
       target = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      const p = toCanvas(e);
+      q.x += (p.x - q.x) * (q.z < 0.05 ? 1 : 0.35);
+      q.y += (p.y - q.y) * (q.z < 0.05 ? 1 : 0.35);
+      q.target = e.pointerType === "mouse" ? 1 : 0;
+    };
+    const onLeave = () => {
+      q.target = 0;
+    };
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as Element).closest("a, button, input, dialog, .ship-click")) return;
+      const p = toCanvas(e);
+      if (p.y < 0) return;
+      k.x = p.x;
+      k.y = p.y;
+      k.age = 0;
     };
     const ro = new ResizeObserver(() => {
       resize();
@@ -129,6 +172,8 @@ export function AuroraGL({ host }: { host: React.RefObject<HTMLElement> }) {
     if (still) draw(18, 0);
     else {
       el.addEventListener("pointermove", onMove);
+      el.addEventListener("pointerleave", onLeave);
+      el.addEventListener("click", onClick);
       raf = requestAnimationFrame(frame);
     }
     return () => {
@@ -136,6 +181,8 @@ export function AuroraGL({ host }: { host: React.RefObject<HTMLElement> }) {
       ro.disconnect();
       io.disconnect();
       el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerleave", onLeave);
+      el.removeEventListener("click", onClick);
       el.classList.remove("has-gl");
     };
   }, [host]);
@@ -309,7 +356,7 @@ export function Marquee({ label, items }: { label: string; items: { name: string
     <ul className="marquee__row" aria-hidden={hidden || undefined}>
       {items.map((it) => (
         <li key={it.name}>
-          {it.icon ? <img src={`/assets/icons/${it.icon}`} alt="" width={26} height={26} loading="lazy" /> : <span className="marquee__dot" />}
+          {it.icon ? <img src={withBase(`/assets/icons/${it.icon}`)} alt="" width={26} height={26} loading="lazy" /> : <span className="marquee__dot" />}
           {it.name}
         </li>
       ))}
@@ -518,34 +565,96 @@ function useDecodeHeadings() {
   }, []);
 }
 
-/** A warm light that follows the cursor inside any [data-lantern] section. */
+/**
+ * A warm light that follows the cursor across every [data-lantern] section. It works by distance, not by
+ * which section the cursor is in: each section gets the cursor's position relative to itself (even when
+ * the cursor is outside it), so a cursor just below a dark band still lights that band's nearest edge,
+ * and the light fades with distance. CSS glides the light after the cursor and fades it in and out.
+ */
 function useLantern() {
   useEffect(() => {
     if (!finePointer()) return;
-    let lit: HTMLElement | null = null;
-    const unlight = () => {
-      lit?.style.removeProperty("--gx");
-      lit?.style.removeProperty("--gy");
-      lit = null;
+    const root = document.documentElement;
+    let x = -9999;
+    let y = -9999;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      document.querySelectorAll<HTMLElement>("[data-lantern]").forEach((zone) => {
+        const r = zone.getBoundingClientRect();
+        if (r.bottom < -700 || r.top > window.innerHeight + 700) return;
+        zone.style.setProperty("--gx", `${x - r.left}px`);
+        zone.style.setProperty("--gy", `${y - r.top}px`);
+      });
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
     };
     const onMove = (e: PointerEvent) => {
-      const t = e.target as Element | null;
-      const zone = t?.closest?.<HTMLElement>("[data-lantern]") ?? null;
-      if (lit && lit !== zone) unlight();
-      if (!zone) return;
-      lit = zone;
-      const r = zone.getBoundingClientRect();
-      zone.style.setProperty("--gx", `${e.clientX - r.left}px`);
-      zone.style.setProperty("--gy", `${e.clientY - r.top}px`);
+      x = e.clientX;
+      y = e.clientY;
+      root.classList.add("lantern-on");
+      schedule();
     };
     const onOut = (e: PointerEvent) => {
-      if (!e.relatedTarget) unlight();
+      if (!e.relatedTarget) root.classList.remove("lantern-on");
     };
-    document.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("scroll", schedule, { passive: true });
     document.addEventListener("pointerout", onOut);
     return () => {
-      document.removeEventListener("pointermove", onMove);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("scroll", schedule);
       document.removeEventListener("pointerout", onOut);
+      root.classList.remove("lantern-on");
+    };
+  }, []);
+}
+
+/**
+ * Scroll speed drives the tools ticker: it runs faster the faster you scroll, turns round when you scroll
+ * back up, and leans into the motion. It only works while scrolling, then settles at normal speed.
+ */
+function useScrollSpeed() {
+  useEffect(() => {
+    if (reduced()) return;
+    const bands = Array.from(document.querySelectorAll<HTMLElement>(".marquee"));
+    if (!bands.length) return;
+    let lastY = window.scrollY;
+    let speed = 0;
+    let dir = 1;
+    let raf = 0;
+    const tick = () => {
+      const y = window.scrollY;
+      const dy = y - lastY;
+      lastY = y;
+      speed += (dy - speed) * 0.18;
+      if (Math.abs(dy) > 0.5) dir = dy > 0 ? 1 : -1;
+      const boost = Math.min(7, Math.abs(speed) * 0.16);
+      bands.forEach((band) => {
+        band.getAnimations({ subtree: true }).forEach((a) => {
+          a.playbackRate = dir * (1 + boost);
+        });
+        band.style.transform = `skewX(${Math.max(-7, Math.min(7, -speed * 0.12)).toFixed(2)}deg)`;
+      });
+      if (Math.abs(speed) < 0.05 && Math.abs(dy) < 0.05) {
+        raf = 0;
+        bands.forEach((band) => {
+          band.style.transform = "";
+          band.getAnimations({ subtree: true }).forEach((an) => (an.playbackRate = dir));
+        });
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
     };
   }, []);
 }
@@ -555,4 +664,5 @@ export function useSiteFx() {
   useGlobalFx();
   useDecodeHeadings();
   useLantern();
+  useScrollSpeed();
 }

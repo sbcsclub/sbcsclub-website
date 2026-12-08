@@ -8,6 +8,8 @@ export interface ClubEvent {
   name: string;
   schoolYear: string;
   when: string;
+  /** YYYY-MM-DD, when the date is set (powers the countdown and the calendar marker) */
+  date?: string;
   status: "past" | "upcoming" | "unannounced";
   summary: string;
   /** Photo ids from src/data/photos.ts */
@@ -28,9 +30,10 @@ export const clubEvents: ClubEvent[] = [
     id: "hackathon-2026-27",
     name: "2026–27 Hackathon",
     schoolYear: "2026–27",
-    when: "Date not announced yet",
-    status: "unannounced",
-    summary: "The board hasn't set a date. It will be posted in Google Classroom when it's confirmed.",
+    when: "Saturday, April 3, 2027",
+    date: "2027-04-03",
+    status: "upcoming",
+    summary: "The 2026–27 club hackathon. Details will be posted in Google Classroom.",
     photoIds: [],
   },
   {

@@ -82,6 +82,8 @@ One hand-written stylesheet, `src/styles/globals.css` (no framework, no kit). Th
 - **Pages:** the top tabs are Home, Workshops, Calendar, Hackathons, Photos and About (`PAGES` in `components/Site.tsx`). The homepage is a short tour, and each section links to its page. `/events` and `/gallery` redirect to `/hackathons` and `/photos` (`next.config.mjs`).
 - **Effects** (`components/Fx.tsx`): the WebGL northern lights (they fall back to the SVG aurora without WebGL), the headline whose letters swell near the cursor, shooting stars (click the sky for one), count-up numbers, the tools ticker, card spotlights and magnetic gold buttons. In `components/Scene.tsx` there's the `</>` constellation, the ship that hops and says something useful when clicked (`crewLines`: the next meeting, the class code, pickup time), and the entrance where the mountains rise and the ship sails in. Sections reveal on scroll, a progress line runs under the nav, and pages fade between each other with the browser's View Transitions. Browsers without these features simply show the page. Everything respects reduced motion, and the canvases pause off screen.
 - **More effects:** the logbook photos are a filmstrip (on wide screens the section pins and they slide sideways as you scroll; on phones you swipe). Snow falls in the hero from December to February (New York time), with the mouse as wind. Section headings decode from code symbols on first view, a warm light follows the cursor in the sea chart and the hackathon hall (`data-lantern`), and the hero text fades as you scroll past it. Every inner page's header (`PageHead` in `components/Site.tsx`) has the same life as the homepage: the WebGL aurora behind the mountains, a title that reacts to the cursor, parallax, shooting stars, winter snow and the lantern. Workshop pages show their crew's shield, photo pages pin every photo up as a polaroid, and code samples type themselves in when they scroll into view.
+- **Live water and light:** the aurora curtains lean toward the cursor and brighten round it, and a click on the sky sends a ring of light through them (the shader's `q` and `k` uniforms in `AuroraGL`). Every wavy section edge (`WaveEdge` in `components/Scene.tsx`) is a small spring simulation: the cursor pushes the surface as it passes, ripples travel and settle, and a click or tap near it makes a splash; it only runs while the water moves. The lantern works by distance, so a cursor just outside a dark section still lights its nearest edge. The tools ticker speeds up with scroll speed, runs backwards after you scroll up, and leans into the motion.
+- **The club terminal** (`components/Terminal.tsx`): press <kbd>`</kbd> on any page, or use the footer button, for a command line with `help`, `next`, `hackathon`, `workshops`, `join`, `fees`, `ls`, `cd <page>`, `contact`, `date`, `clear` and `exit`. Up and down recall commands and Tab completes them. Every answer comes from the data files (meetings, events, workshops, faq, site), so there's nothing to update in the terminal itself; add a command by adding a `case` and a line in `COMMANDS`.
 - **Photos on the homepage:** the "from the logbook" polaroids (`LOGBOOK` in `src/pages/index.tsx`) open the full-screen viewer, and their handwritten captions come from each photo's `caption`. Keep them sharp, and never add effects that analyze people in photos (colours, faces).
 - **The board** on `/about` is grouped by workshop team (each workshop's `leads`), with officers and advisors as plain lists from `src/data/people.ts`. Keep it flat: everyone gets the same card, and no one person is highlighted.
 - **Counts** on the homepage (workshops, meetings, student leaders, advisors) are counted from the data files. Don't type numbers in by hand.
@@ -95,3 +97,21 @@ One hand-written stylesheet, `src/styles/globals.css` (no framework, no kit). Th
 ## Local-only folders
 
 `source-media/` is git-ignored. It holds original hackathon photos and video, the previous uncommitted gallery component, and redesign screenshots. It never deploys. Delete it once the originals are safe in Drive.
+
+## Hosting: Vercel and GitHub Pages
+
+The same code deploys to two places on every push to `master`:
+
+- **Vercel** (`https://sbcsclub.vercel.app`): a normal Next.js build (`npm run build`).
+- **GitHub Pages** (`https://sbcsclub.github.io/sbcsclub-website/`): a static export (`npm run build:pages`), built and published by `.github/workflows/pages.yml`. It's there for networks that block Vercel.
+
+The Pages site lives in the `/sbcsclub-website` folder, so every internal link and public file path goes through `withBase()` (`src/lib/base.ts`). Use it for any new `href="/..."` or `src="/..."`. Without it, the link works on Vercel but breaks on Pages. To test the Pages build locally, run `npm run build:pages`, then serve the folder that contains `out` renamed to `sbcsclub-website`.
+
+One-time setup: repo **Settings > Pages > Source: GitHub Actions**.
+
+## Hackathon, sponsors and alumni
+
+- The next hackathon's date lives in `src/data/events.ts` (`date: "YYYY-MM-DD"`, `status: "upcoming"`). It drives the homepage countdown, the gold flag on the calendar's sea chart, the calendar file and the Hackathons page.
+- Past sponsors are in `src/data/sponsors.ts`, each with its website and logo (from the sponsor's own site, in `public/sponsors/`). Set `logoHasName: true` when the logo already spells out the name.
+- Colleges former club members went to are in `src/data/alumni.ts`, strongest CS programs first. Each has its seal or logo in `public/colleges/` (from Wikipedia / Wikimedia Commons). Add a school only once the board confirms it, and never list individual students.
+

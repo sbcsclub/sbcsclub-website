@@ -2,6 +2,7 @@ import Image from "next/future/image";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { Photo as PhotoData } from "../data/photos";
 import Pic from "./Photo";
+import { withBase } from "../lib/base";
 
 interface GalleryProps {
   photos: PhotoData[];
@@ -122,7 +123,7 @@ export default function Gallery({ photos, label, listClassName = "gal", itemClas
           {current ? (
             <Image
               key={current.id}
-              src={current.src}
+              src={withBase(current.src)}
               alt={current.alt}
               fill
               sizes="100vw"

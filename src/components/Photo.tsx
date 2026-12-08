@@ -1,6 +1,7 @@
 import Image from "next/future/image";
 import React from "react";
 import type { Photo as PhotoData } from "../data/photos";
+import { withBase } from "../lib/base";
 
 interface PicProps {
   photo: PhotoData;
@@ -18,7 +19,7 @@ interface PicProps {
 export default function Pic({ photo, sizes, priority, eager, className, alt }: PicProps) {
   return (
     <Image
-      src={photo.src}
+      src={withBase(photo.src)}
       alt={alt ?? photo.alt}
       width={photo.width}
       height={photo.height}
