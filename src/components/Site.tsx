@@ -5,6 +5,7 @@ import { site } from "../data/site";
 import { AuroraGL, KineticTitle, ShootingStars, Snow, useSiteFx } from "./Fx";
 import { MiniScene, SunsetScene, WaveEdge } from "./Scene";
 import Terminal, { openTerminal } from "./Terminal";
+import { GitHubIcon, InstagramIcon, MailIcon } from "./Icons";
 import { withBase } from "../lib/base";
 
 /** The site's pages, one tab each. */
@@ -170,9 +171,24 @@ function Closing() {
             <div className="footer__col">
               <h2>Contact</h2>
               <ul>
-                <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
-                <li><a href={site.instagram.url} target="_blank" rel="noopener noreferrer">Instagram {site.instagram.handle}</a></li>
-                <li><a href={site.github.url} target="_blank" rel="noopener noreferrer">GitHub</a></li>
+                <li>
+                  <a href={`mailto:${site.email}`}>
+                    <MailIcon />
+                    {site.email}
+                  </a>
+                </li>
+                <li>
+                  <a href={site.instagram.url} target="_blank" rel="noopener noreferrer">
+                    <InstagramIcon />
+                    Instagram {site.instagram.handle}
+                  </a>
+                </li>
+                <li>
+                  <a href={site.github.url} target="_blank" rel="noopener noreferrer">
+                    <GitHubIcon />
+                    GitHub
+                  </a>
+                </li>
               </ul>
             </div>
           </div>

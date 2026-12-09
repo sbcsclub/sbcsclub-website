@@ -25,6 +25,7 @@ export const board: BoardMember[] = [
   { name: "Daksh G.", role: "Board Member" },
   { name: "Haripranav Y.", role: "Board Member" },
   { name: "Gowri S.", role: "Board Member" },
+  { name: "Arham J.", role: "Board Member" },
   { name: "Rohan P.", role: "Board Member" },
   { name: "Darsh S.", role: "Board Member" },
   { name: "Aarush S.", role: "Board Member" },

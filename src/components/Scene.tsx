@@ -587,10 +587,10 @@ export function WaveEdge({ color, className = "" }: { color: string; className?:
           const here = at(d, i);
           const left = i > 0 ? at(d, i - 1) : here;
           const right = i < N - 1 ? at(d, i + 1) : here;
-          v[i] = (at(v, i) + 0.2 * (left + right - 2 * here) - 0.012 * here) * 0.985;
+          v[i] = (at(v, i) + 0.2 * (left + right - 2 * here) - 0.02 * here) * 0.955;
         }
         for (let i = 0; i < N; i++) {
-          d[i] = Math.max(-24, Math.min(24, at(d, i) + at(v, i)));
+          d[i] = Math.max(-18, Math.min(18, at(d, i) + at(v, i)));
           energy += Math.abs(at(d, i)) + Math.abs(at(v, i));
         }
       }
@@ -625,11 +625,11 @@ export function WaveEdge({ color, className = "" }: { color: string; className?:
       lastX = e.clientX;
       lastY = e.clientY;
       if (!visible || e.pointerType !== "mouse") return;
-      const amount = Math.max(-3.2, Math.min(3.2, dy * 0.16 + Math.min(Math.abs(dx), 40) * 0.035));
+      const amount = Math.max(-2.2, Math.min(2.2, dy * 0.11 + Math.min(Math.abs(dx), 40) * 0.025));
       if (Math.abs(amount) > 0.05) push(e.clientX, e.clientY, amount, 46);
     };
     const onDown = (e: PointerEvent) => {
-      if (visible) push(e.clientX, e.clientY, 7, 70);
+      if (visible) push(e.clientX, e.clientY, 5, 70);
     };
     const io = new IntersectionObserver(([entry]) => {
       visible = !!entry?.isIntersecting;

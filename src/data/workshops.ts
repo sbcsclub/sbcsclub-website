@@ -151,7 +151,7 @@ export const workshops: Workshop[] = [
       tone: "some",
       detail: "Planned for beginners. You'll write Python to work with data, so having seen a little Python helps.",
     },
-    leads: ["Gowri S.", "Namrata P."],
+    leads: ["Gowri S.", "Arham J.", "Namrata P."],
     summary: "Use Python to read real stock-price data, calculate statistics, and graph what happened.",
     intro: [
       "Quantitative computing means using code, math, and statistics to find patterns in data. Here the data comes from the stock market: prices, trading volume, and how they change over time.",

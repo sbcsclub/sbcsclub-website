@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { clubEvents } from "../data/events";
 import { meetingGroups, meetings } from "../data/meetings";
 import { daysBetween, findNextMeeting, formatMeetingDate, meetingStatus, relativeDayLabel, type ClubClock } from "../lib/meetings";
@@ -113,29 +113,411 @@ const widest = meetings.slice(1).reduce(
   { gap: 0, mid: 50 },
 );
 
-function Serpent() {
+/* ------------------------------------------------------------------ the chart you can play with */
+
+/** Each meeting's place on the chart, in percent of the chart's width and height. */
+const STOPS = meetings.map((m, i) => ({ date: m.date, x: pos(m.date), y: wobble(i) }));
+
+/** The route's height (percent) at a point across the chart (percent), on the same curves the chart draws. */
+function routeYAt(x: number): number {
+  const a = STOPS[0];
+  const z = STOPS[STOPS.length - 1];
+  if (!a || !z) return 50;
+  if (x <= a.x) return a.y;
+  if (x >= z.x) return z.y;
+  const i = Math.max(1, STOPS.findIndex((st) => st.x >= x));
+  const p = STOPS[i - 1] ?? a;
+  const c = STOPS[i] ?? z;
+  // each piece is a cubic with flat ends: x(t) = p.x + (c.x - p.x)(1.5t(1-t) + t³), y(t) = p.y + (c.y - p.y)(3t² - 2t³)
+  let lo = 0;
+  let hi = 1;
+  for (let n = 0; n < 18; n++) {
+    const t = (lo + hi) / 2;
+    if (p.x + (c.x - p.x) * (1.5 * t * (1 - t) + t * t * t) < x) lo = t;
+    else hi = t;
+  }
+  const t = (lo + hi) / 2;
+  return p.y + (c.y - p.y) * (3 * t * t - 2 * t * t * t);
+}
+
+const monthDay = (date: string) => formatMeetingDate(date, "monthDay");
+
+/** What the serpent reads out: on the route, the gap it's in; away from it, the meetings still ahead of it. */
+function serpentSays(x: number, nearRoute: boolean) {
+  const before = STOPS.filter((st) => st.x <= x);
+  const prev = before[before.length - 1];
+  const next = STOPS.find((st) => st.x > x);
+  if (nearRoute && prev && next) {
+    const days = daysBetween(prev.date, next.date);
+    const span = days % 7 === 0 ? `${days / 7} ${days === 7 ? "week" : "weeks"}` : `${days} days`;
+    return `${span} between ${monthDay(prev.date)} and ${monthDay(next.date)}`;
+  }
+  const left = STOPS.length - before.length;
+  return left === 0 ? "No meetings left from here" : `${left} ${left === 1 ? "meeting" : "meetings"} left from here`;
+}
+
+/** What the ship reads out: the meeting it's nearest, and how far that is from today. */
+function shipSays(x: number, today: string) {
+  let best = 0;
+  STOPS.forEach((st, i) => {
+    if (Math.abs(st.x - x) < Math.abs((STOPS[best]?.x ?? 0) - x)) best = i;
+  });
+  const stop = STOPS[best];
+  if (!stop) return { index: -1, text: "" };
+  const d = daysBetween(today, stop.date);
+  const when = d === 0 ? "today" : d === 1 ? "tomorrow" : d === -1 ? "yesterday" : d > 1 ? `in ${d} days` : `${-d} days ago`;
+  return { index: best, text: `${monthDay(stop.date)}: ${when}` };
+}
+
+type Mode = "idle" | "serpent" | "ship" | "battle";
+const WATERLINE = 39; // px from the top of the serpent's drawing to the water it swims in
+const SHIP_LIFT = 59; // px from an island's anchor up to the middle of the ship above it
+
+/**
+ * The sea serpent and the ship, both steerable. Click the serpent and it follows the cursor, looking where
+ * it's going: on the route it reads the gap between two meetings, away from it how many meetings are left.
+ * Click the ship and it sails along the route, reading how long until the meeting it's nearest. Click again
+ * (or press Escape) to let go. Steer the serpent into the ship and it dives under, knocks the ship into the
+ * air and comes up on the other side.
+ */
+function VoyagePlay({ today, home, onAim, onSteer }: { today: string | null; home: number; onAim: (i: number) => void; onSteer: (who: Mode) => void }) {
+  const layer = useRef<HTMLDivElement | null>(null);
+  const serp = useRef<HTMLButtonElement | null>(null);
+  const ship = useRef<HTMLButtonElement | null>(null);
+  const [mode, setMode] = useState<Mode>("idle");
+  const [serpText, setSerpText] = useState(`${Math.round(widest.gap / 7)} weeks between meetings`);
+  const [shipText, setShipText] = useState("");
+  const [said, setSaid] = useState("");
+  const [serpFx, setSerpFx] = useState("");
+  const [shipFx, setShipFx] = useState("");
+  const [splash, setSplash] = useState<{ n: number; x: number; y: number } | null>(null);
+  const homeStop = STOPS[home];
+  const hasShip = !!today && !!homeStop;
+
+  // everything that moves every frame lives here, outside React
+  const st = useRef({
+    W: 0,
+    H: 0,
+    sx: 0, // serpent, px (x across, y = its waterline)
+    sy: 0,
+    tx: 0,
+    ty: 0,
+    face: 1,
+    hx: homeStop?.x ?? 0, // ship, percent across the chart
+    htx: homeStop?.x ?? 0,
+    mode: "idle" as Mode,
+    raf: 0,
+    last: 0,
+    ready: false,
+  });
+
+  const setModeBoth = (m: Mode) => {
+    st.current.mode = m;
+    setMode(m);
+    onSteer(m);
+  };
+
+  useEffect(() => {
+    const s = st.current;
+    s.hx = s.htx = homeStop?.x ?? 0;
+  }, [homeStop?.x]);
+
+  useEffect(() => {
+    const el = layer.current;
+    if (!el) return;
+    const s = st.current;
+    const place = () => {
+      const se = serp.current;
+      if (se) se.style.transform = `translate(${s.sx.toFixed(1)}px, ${s.sy.toFixed(1)}px)`;
+      const sh = ship.current;
+      if (sh) {
+        const y = (routeYAt(s.hx) / 100) * s.H;
+        const slope = ((routeYAt(s.hx + 0.6) - routeYAt(s.hx - 0.6)) / 1.2) * (s.H / Math.max(1, s.W));
+        const tilt = Math.max(-18, Math.min(18, (Math.atan(slope) * 180) / Math.PI));
+        sh.style.transform = `translate(${((s.hx / 100) * s.W).toFixed(1)}px, ${y.toFixed(1)}px) rotate(${tilt.toFixed(1)}deg)`;
+      }
+      se?.style.setProperty("--face", String(s.face));
+    };
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      const first = !s.ready;
+      if (!first) {
+        s.sx = s.tx = (s.sx / Math.max(1, s.W)) * r.width;
+        s.sy = s.ty = (s.sy / Math.max(1, s.H)) * r.height;
+      }
+      s.W = r.width;
+      s.H = r.height;
+      if (first) {
+        s.sx = s.tx = (widest.mid / 100) * r.width;
+        s.sy = s.ty = 0.66 * r.height + WATERLINE;
+        s.ready = true;
+        el.dataset.placed = ""; // from here on the pieces are placed in pixels (React doesn't own this attribute)
+      }
+      place();
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    measure();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - (s.last || now)) / 1000);
+      s.last = now;
+      const ease = 1 - Math.exp(-dt * 7);
+      const dx = s.tx - s.sx;
+      s.sx += dx * ease;
+      s.sy += (s.ty - s.sy) * ease;
+      if (Math.abs(dx) > 0.6 && s.mode !== "battle") s.face = dx > 0 ? 1 : -1;
+      s.hx += (s.htx - s.hx) * (1 - Math.exp(-dt * 6));
+      place();
+
+      if (s.mode === "serpent") {
+        const routeY = (routeYAt((s.sx / s.W) * 100) / 100) * s.H;
+        setSerpText(serpentSays((s.sx / s.W) * 100, Math.abs(s.sy - 20 - routeY) < 36));
+        // the easter egg: the serpent reaches the ship
+        if (hasShip && ship.current) {
+          const shipX = (s.hx / 100) * s.W;
+          const shipY = (routeYAt(s.hx) / 100) * s.H - SHIP_LIFT;
+          const shipWater = shipY + 25; // the waterline under the ship's hull
+          const headX = s.sx + s.face * 40;
+          if (Math.abs(headX - shipX) < 40 && Math.abs(s.sy - shipWater) < 30) battle(shipX, shipY);
+        }
+      } else if (s.mode === "ship" && today) {
+        const read = shipSays(s.hx, today);
+        setShipText(read.text);
+        onAim(read.index);
+      }
+      const settled = Math.abs(s.tx - s.sx) < 0.3 && Math.abs(s.ty - s.sy) < 0.3 && Math.abs(s.htx - s.hx) < 0.02;
+      if (s.mode === "idle" && settled) {
+        s.raf = 0;
+        return;
+      }
+      s.raf = requestAnimationFrame(tick);
+    };
+    const wake = () => {
+      if (!s.raf) {
+        s.last = 0;
+        s.raf = requestAnimationFrame(tick);
+      }
+    };
+    (st.current as unknown as { wake: () => void }).wake = wake;
+
+    const battle = (shipX: number, shipY: number) => {
+      const dir = s.face;
+      setModeBoth("battle");
+      s.tx = s.sx;
+      s.ty = s.sy;
+      setSerpFx("is-diving");
+      window.setTimeout(() => {
+        setShipFx("is-bumped");
+        setSplash({ n: Date.now(), x: shipX, y: shipY + 30 });
+      }, 360);
+      window.setTimeout(() => {
+        // it passes under the ship and comes up on the far side
+        s.sx = s.tx = Math.max(30, Math.min(s.W - 30, shipX + dir * 96));
+        s.sy = s.ty = shipY + 25;
+        setSerpFx("is-surfacing");
+      }, 640);
+      window.setTimeout(() => {
+        // then it swims off a little, back down to open water below the route
+        s.tx = Math.max(60, Math.min(s.W - 60, shipX + dir * 150));
+        s.ty = 0.66 * s.H + WATERLINE;
+        wake();
+      }, 1250);
+      window.setTimeout(() => setSplash({ n: Date.now(), x: shipX, y: shipY + 30 }), 1380);
+      window.setTimeout(() => {
+        setShipFx("");
+        setSerpFx("");
+        setModeBoth("idle");
+        const routeY = (routeYAt((s.tx / s.W) * 100) / 100) * s.H;
+        setSerpText(serpentSays((s.tx / s.W) * 100, Math.abs(s.ty - 20 - routeY) < 36));
+        wake();
+      }, 1750);
+    };
+
+    // steering: the cursor (or a tap, on touch screens) sets where the serpent or ship heads
+    const local = (e: { clientX: number; clientY: number }) => {
+      const r = el.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    const aimAt = (e: { clientX: number; clientY: number }) => {
+      const p = local(e);
+      if (s.mode === "serpent") {
+        s.tx = Math.max(-10, Math.min(s.W + 10, p.x));
+        s.ty = Math.max(-30, Math.min(s.H + 20, p.y + WATERLINE - 14));
+      } else if (s.mode === "ship") {
+        s.htx = Math.max(0, Math.min(100, (p.x / s.W) * 100));
+      }
+      wake();
+    };
+    const onMove = (e: PointerEvent) => {
+      if ((s.mode === "serpent" || s.mode === "ship") && e.pointerType === "mouse") aimAt(e);
+    };
+    const onDown = (e: PointerEvent) => {
+      if ((s.mode === "serpent" || s.mode === "ship") && e.pointerType !== "mouse") {
+        const t = e.target as Element;
+        if (!t.closest(".vserp, .vship")) aimAt(e);
+      }
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(s.raf);
+      s.raf = 0;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onDown);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasShip, today]);
+
+  const wake = () => (st.current as unknown as { wake?: () => void }).wake?.();
+
+  const release = () => {
+    const s = st.current;
+    if (s.mode === "serpent") {
+      setModeBoth("idle");
+      const routeY = (routeYAt((s.tx / s.W) * 100) / 100) * s.H;
+      setSaid(serpentSays((s.tx / s.W) * 100, Math.abs(s.ty - 20 - routeY) < 36));
+    } else if (s.mode === "ship") {
+      s.htx = homeStop?.x ?? s.hx; // the ship sails back to the next stop
+      setModeBoth("idle");
+      setShipText("");
+      onAim(-1);
+      setSaid("The ship sailed back to the next meeting.");
+    }
+    wake();
+  };
+
+  // while steering, a mouse click anywhere (or Escape) lets go
+  useEffect(() => {
+    if (mode !== "serpent" && mode !== "ship") return;
+    const onClick = (e: MouseEvent) => {
+      if ((e as PointerEvent).pointerType && (e as PointerEvent).pointerType !== "mouse") return;
+      release();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const s = st.current;
+      if (e.key === "Escape") release();
+      if (s.mode === "ship" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+        e.preventDefault();
+        const i = shipSays(s.htx, today ?? "").index + (e.key === "ArrowRight" ? 1 : -1);
+        const stop = STOPS[Math.max(0, Math.min(STOPS.length - 1, i))];
+        if (stop) s.htx = stop.x;
+        if (today && stop) setSaid(shipSays(stop.x, today).text);
+        wake();
+      }
+      if (s.mode === "serpent" && e.key.startsWith("Arrow")) {
+        e.preventDefault();
+        const step = s.W / 40;
+        if (e.key === "ArrowRight") s.tx = Math.min(s.W, s.tx + step);
+        if (e.key === "ArrowLeft") s.tx = Math.max(0, s.tx - step);
+        if (e.key === "ArrowUp") s.ty = Math.max(-30, s.ty - 16);
+        if (e.key === "ArrowDown") s.ty = Math.min(s.H + 20, s.ty + 16);
+        const routeY = (routeYAt((s.tx / s.W) * 100) / 100) * s.H;
+        setSaid(serpentSays((s.tx / s.W) * 100, Math.abs(s.ty - 20 - routeY) < 36));
+        wake();
+      }
+    };
+    const t = window.setTimeout(() => window.addEventListener("click", onClick), 0);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("click", onClick);
+      window.removeEventListener("keydown", onKey);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
+  const grab = (who: "serpent" | "ship") => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const s = st.current;
+    if (s.mode === "serpent" || s.mode === "ship") return release();
+    if (s.mode !== "idle") return;
+    setModeBoth(who);
+    setSaid(who === "serpent" ? "Steering the serpent. Use the arrow keys or the mouse; Escape lets go." : "Steering the ship. Left and right arrows go between meetings; Escape lets go.");
+    if (who === "ship" && today) setShipText(shipSays(s.hx, today).text);
+    wake();
+  };
+
   return (
-    <div className="serpent" style={{ left: `${widest.mid}%` }} aria-hidden="true">
-      <svg viewBox="0 0 140 60" focusable="false">
-        <g className="serpent__body">
-          <path d="M6 44 C 12 31, 22 31, 28 44 Z" fill="#2fbf7f" />
-          <path d="M38 44 C 46 16, 66 16, 74 44 Z" fill="#2fbf7f" />
-          <path d="M50 22 l4 -7 l4 6 M60 22 l4 -6 l3 7" stroke="#1d7d52" strokeWidth="2.5" fill="none" strokeLinejoin="round" />
-          <path d="M86 44 C 88 26, 100 12, 118 13 C 132 14, 136 24, 128 28 C 120 31, 106 30, 104 44 Z" fill="#2fbf7f" />
-          <path d="M96 24 l2 -8 l5 6" stroke="#1d7d52" strokeWidth="2.5" fill="none" strokeLinejoin="round" />
-          <circle cx={122} cy={19} r={2.6} fill="#0b1430" />
-          <path d="M131 25 q 5 1 6 5" stroke="#ff8fc8" strokeWidth="2" fill="none" strokeLinecap="round" />
-        </g>
-        <path d="M0 45 q 9 -5 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0" stroke="rgba(255,255,255,.4)" strokeWidth="2" fill="none" />
-      </svg>
-      <span>{Math.round(widest.gap / 7)} weeks between meetings</span>
+    <div className={`voyage__play is-${mode}`} ref={layer}>
+      <button
+        type="button"
+        ref={serp}
+        className={`vserp${mode === "serpent" ? " is-held" : ""}`}
+        style={{ left: `${widest.mid}%`, top: `calc(66% + ${WATERLINE}px)` }}
+        onClick={grab("serpent")}
+        aria-pressed={mode === "serpent"}
+        aria-label="Sea serpent: steer it over the chart to read the gaps between meetings"
+      >
+        <span className={`vserp__swim ${serpFx}`}>
+          <svg viewBox="0 0 140 46" focusable="false" aria-hidden="true">
+            <g className="serpent__body">
+              <path d="M6 46 C 12 31, 22 31, 28 46 Z" fill="#2fbf7f" />
+              <path d="M38 46 C 46 16, 66 16, 74 46 Z" fill="#2fbf7f" />
+              <path d="M50 22 l4 -7 l4 6 M60 22 l4 -6 l3 7" stroke="#1d7d52" strokeWidth="2.5" fill="none" strokeLinejoin="round" />
+              <path d="M86 46 C 88 26, 100 12, 118 13 C 132 14, 136 24, 128 28 C 120 31, 106 30, 104 46 Z" fill="#2fbf7f" />
+              <path d="M96 24 l2 -8 l5 6" stroke="#1d7d52" strokeWidth="2.5" fill="none" strokeLinejoin="round" />
+              <circle cx={122} cy={19} r={2.6} fill="#0b1430" />
+              <path d="M131 25 q 5 1 6 5" stroke="#ff8fc8" strokeWidth="2" fill="none" strokeLinecap="round" />
+            </g>
+          </svg>
+        </span>
+        <svg className="vserp__water" viewBox="0 0 140 8" focusable="false" aria-hidden="true">
+          <path d="M0 4 q 9 -5 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0" stroke="rgba(255,255,255,.4)" strokeWidth="2" fill="none" />
+        </svg>
+        <span className="vserp__label" aria-hidden="true">
+          {serpText}
+        </span>
+        <span className="voyage__hint" aria-hidden="true">
+          {mode === "serpent" ? "Click to let go" : "Click to steer"}
+        </span>
+      </button>
+
+      {hasShip ? (
+        <button
+          type="button"
+          ref={ship}
+          className={`vship${mode === "ship" ? " is-held" : ""}`}
+          style={{ left: `${homeStop?.x ?? 0}%`, top: `${homeStop?.y ?? 50}%` }}
+          onClick={grab("ship")}
+          aria-pressed={mode === "ship"}
+          aria-label="The ship: sail it along the route to see how long until each meeting"
+        >
+          <span className={`vship__hop ${shipFx}`}>
+            <ShipMark />
+          </span>
+          {mode === "ship" && shipText ? (
+            <span className="vship__label" aria-hidden="true">
+              {shipText}
+            </span>
+          ) : null}
+          <span className="voyage__hint" aria-hidden="true">
+            {mode === "ship" ? "Click to let go" : "Click to sail ahead"}
+          </span>
+        </button>
+      ) : null}
+
+      {splash ? (
+        <span key={splash.n} className="vsplash" style={{ transform: `translate(${splash.x}px, ${splash.y}px)` }} aria-hidden="true">
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+            <i key={i} style={{ "--i": i } as React.CSSProperties} />
+          ))}
+        </span>
+      ) : null}
+      <span className="sr-only" aria-live="polite">
+        {said}
+      </span>
     </div>
   );
 }
 
 export function YearTrace() {
   const { clock, next } = useYear();
+  const [aim, setAim] = useState(-1);
+  const [steer, setSteer] = useState<Mode>("idle");
   const nextDate = next?.meeting.date;
+  const home = nextDate ? meetings.findIndex((m) => m.date === nextDate) : -1;
   const today = clock?.today;
   const progress = today ? (today < first ? 0 : pos(today)) : 0;
   const points = meetings.map((m, i) => [pos(m.date) * 10, wobble(i)] as const);
@@ -151,7 +533,7 @@ export function YearTrace() {
   return (
     <>
       {/* Wide screens: a sea chart, one island per meeting on a true time scale */}
-      <div className={`voyage${clock ? " is-live" : ""}`}>
+      <div className={`voyage${clock ? " is-live" : ""} is-${steer}`}>
         <div className="voyage__groups" aria-hidden="true">
           {meetingGroups.map((g) => {
             const a = pos(g.meetings[0]?.date ?? first);
@@ -173,7 +555,7 @@ export function YearTrace() {
             <path d={route} className="voyage__path" vectorEffect="non-scaling-stroke" />
             <path d={route} className="voyage__sailed" clipPath="url(#voyage-sailed)" vectorEffect="non-scaling-stroke" />
           </svg>
-          <Serpent />
+          <VoyagePlay today={clock?.today ?? null} home={home} onAim={setAim} onSteer={setSteer} />
           {hackathon?.date && hackathon.date >= first && hackathon.date <= last ? (
             <div className="voyage__event" style={{ left: `${pos(hackathon.date)}%`, top: `${routeY(hackathon.date)}%` }}>
               <span className="voyage__flag" aria-hidden="true" />
@@ -184,8 +566,7 @@ export function YearTrace() {
             {meetings.map((m, i) => {
               const s = statusOf(m.date, clock, nextDate);
               return (
-                <li key={m.date} className={`voyage__stop ${s}`} style={{ left: `${pos(m.date)}%`, top: `${wobble(i)}%` }}>
-                  {s === "is-next" ? <ShipMark /> : null}
+                <li key={m.date} className={`voyage__stop ${s}${aim === i ? " is-aimed" : ""}`} style={{ left: `${pos(m.date)}%`, top: `${wobble(i)}%` }}>
                   <Island done={s === "is-past"} />
                   <span className="voyage__date">
                     <span className="sr-only">{formatMeetingDate(m.date, "long")}</span>

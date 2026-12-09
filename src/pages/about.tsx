@@ -2,6 +2,7 @@ import type { NextPage } from "next";
 import React from "react";
 import { AlumniBanners } from "../components/Banners";
 import { Shield } from "../components/Scene";
+import { GitHubIcon, InstagramIcon, MailIcon } from "../components/Icons";
 import Layout, { PageHead } from "../components/Site";
 import { advisors, board } from "../data/people";
 import { site } from "../data/site";
@@ -117,32 +118,37 @@ const AboutPage: NextPage = () => {
         <section className="pg-section ground-surface" aria-labelledby="contact-h">
           <div className="wrap">
             <h2 id="contact-h">Get in touch</h2>
-            <dl className="facts facts--3">
-              <div>
-                <dt>Email</dt>
-                <dd>
-                  <a className="link" href={`mailto:${site.email}`}>
-                    {site.email}
-                  </a>
-                </dd>
-              </div>
-              <div>
-                <dt>Instagram</dt>
-                <dd>
-                  <a className="link" href={site.instagram.url} target="_blank" rel="noopener noreferrer">
-                    {site.instagram.handle}
-                  </a>
-                </dd>
-              </div>
-              <div>
-                <dt>GitHub</dt>
-                <dd>
-                  <a className="link" href={site.github.url} target="_blank" rel="noopener noreferrer">
-                    github.com/{site.github.handle}
-                  </a>
-                </dd>
-              </div>
-            </dl>
+            <ul className="contact-cards">
+              <li>
+                <a className="contact-card contact-card--mail" href={`mailto:${site.email}`}>
+                  <span className="contact-card__tile">
+                    <MailIcon />
+                  </span>
+                  <span className="contact-card__label">Email</span>
+                  <span className="contact-card__value">{site.email}</span>
+                </a>
+              </li>
+              <li>
+                <a className="contact-card contact-card--ig" href={site.instagram.url} target="_blank" rel="noopener noreferrer">
+                  <span className="contact-card__tile">
+                    <InstagramIcon />
+                  </span>
+                  <span className="contact-card__label">Instagram</span>
+                  <span className="contact-card__value">{site.instagram.handle}</span>
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </li>
+              <li>
+                <a className="contact-card contact-card--gh" href={site.github.url} target="_blank" rel="noopener noreferrer">
+                  <span className="contact-card__tile">
+                    <GitHubIcon />
+                  </span>
+                  <span className="contact-card__label">GitHub</span>
+                  <span className="contact-card__value">github.com/{site.github.handle}</span>
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </li>
+            </ul>
           </div>
         </section>
       </div>

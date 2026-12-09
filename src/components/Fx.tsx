@@ -11,7 +11,7 @@ import { withBase } from "../lib/base";
     ShootingStars one now and then, and one wherever you click the sky
     CountUp       a number that counts up the first time it scrolls into view
     Marquee       a ticker that loops; hovering pauses it
-    useGlobalFx   card spotlights that follow the cursor, and gold buttons that lean toward it
+    useGlobalFx   card spotlights that follow the cursor (spilling across nearby cards), and gold buttons that lean toward it
     useSiteFx     all the page-wide ones: decoding headings, the lantern glow, and the ticker's scroll speed
   The section edges (WaveEdge in Scene.tsx) ripple like water, and the terminal lives in Terminal.tsx.
 */
@@ -22,22 +22,38 @@ const finePointer = () => typeof window !== "undefined" && window.matchMedia("(h
 /* ------------------------------------------------------------------ the northern lights */
 
 const VERT = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+
+/*
+  The curtains bend with a displacement curve worked out on the CPU (a string of 40 points with springs
+  between them, see AuroraGL) and handed to the shader as 10 vec4s. The shader blends those points with a
+  smooth (Gaussian) kernel, so the curve has no corners however it's pulled.
+*/
 const FRAG = `
 precision mediump float;
 uniform vec2 r; uniform float t; uniform float m; uniform vec3 q; uniform vec3 k;
+uniform vec4 w[10]; uniform float on;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
   return mix(mix(h(i),h(i+vec2(1.,0.)),u.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),u.x),u.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p*=2.03;a*=.5;}return v;}
+float bend(float x){
+  if(on<.5)return 0.;
+  float s=0.,ws=0.;
+  for(int i=0;i<10;i++){
+    vec4 xs=(vec4(float(i)*4.)+vec4(0.,1.,2.,3.))/39.;
+    vec4 d=(x-xs)*24.;
+    vec4 g=exp(-d*d);
+    s+=dot(w[i],g);ws+=g.x+g.y+g.z+g.w;
+  }
+  return s/max(ws,1e-4);
+}
 float ring(vec2 uv){
   float d=length((uv-k.xy)*vec2(r.x/r.y,1.));
   return exp(-pow((d-k.z*.5)*8.,2.))*exp(-k.z*1.1);
 }
-vec4 curtain(vec2 uv,float base,float amp,float freq,float speed,float height,vec3 c1,vec3 c2,float seed){
+vec4 curtain(vec2 uv,float base,float amp,float freq,float speed,float height,vec3 c1,vec3 c2,float seed,float give){
   float x=uv.x*freq+m*.35+seed;
-  float line=base+amp*sin(x*1.7+t*speed)+amp*1.2*(fbm(vec2(x*.9,t*speed*.6+seed))-.5);
-  /* the curtain leans toward the cursor */
-  line+=clamp(q.y-line,-.14,.14)*.45*q.z*exp(-pow((uv.x-q.x)*3.,2.));
+  float line=base+amp*sin(x*1.7+t*speed)+amp*1.2*(fbm(vec2(x*.9,t*speed*.6+seed))-.5)+give;
   float d=uv.y-line;
   float shape=exp(-max(d,0.)/height)*exp(-max(-d,0.)/.014);
   float rays=.45+.55*fbm(vec2(x*7.,t*.7+seed*3.));
@@ -49,14 +65,17 @@ vec4 curtain(vec2 uv,float base,float amp,float freq,float speed,float height,ve
 }
 void main(){
   vec2 uv=gl_FragCoord.xy/r;
-  vec4 a=curtain(uv,.42,.09,2.3,.22,.26,vec3(.37,.95,.69),vec3(.62,.48,1.),0.);
-  vec4 b=curtain(uv,.62,.07,1.6,-.15,.18,vec3(.25,.82,.86),vec3(1.,.55,.82),4.);
+  float g=bend(uv.x);
+  vec4 a=curtain(uv,.42,.09,2.3,.22,.26,vec3(.37,.95,.69),vec3(.62,.48,1.),0.,g);
+  vec4 b=curtain(uv,.62,.07,1.6,-.15,.18,vec3(.25,.82,.86),vec3(1.,.55,.82),4.,g*.65);
   vec4 c=a*.72+b*.48; /* about 20% softer than full strength */
   /* a click sends a faint ring of light across the sky */
-  float g=ring(uv)*.12;
-  c+=vec4(vec3(.45,1.,.78)*g,g);
+  float o=ring(uv)*.12;
+  c+=vec4(vec3(.45,1.,.78)*o,o);
   gl_FragColor=vec4(c.rgb,clamp(c.a,0.,.8));
 }`;
+
+const STRING_POINTS = 40;
 
 export function AuroraGL({ host }: { host: React.RefObject<HTMLElement> }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
@@ -70,11 +89,11 @@ export function AuroraGL({ host }: { host: React.RefObject<HTMLElement> }) {
     if (!gl) return;
 
     const compile = (type: number, src: string) => {
-      const s = gl.createShader(type);
-      if (!s) return null;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+      const sh = gl.createShader(type);
+      if (!sh) return null;
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
     };
     const vs = compile(gl.VERTEX_SHADER, VERT);
     const fs = compile(gl.FRAGMENT_SHADER, FRAG);
@@ -96,23 +115,62 @@ export function AuroraGL({ host }: { host: React.RefObject<HTMLElement> }) {
     const uM = gl.getUniformLocation(prog, "m");
     const uQ = gl.getUniformLocation(prog, "q");
     const uK = gl.getUniformLocation(prog, "k");
+    const uW = gl.getUniformLocation(prog, "w");
+    const uOn = gl.getUniformLocation(prog, "on");
 
     const SCALE = 0.5; // half resolution: the aurora is soft anyway, and it's four times cheaper
     const resize = () => {
-      const r = canvas.getBoundingClientRect();
-      canvas.width = Math.max(1, Math.round(r.width * SCALE));
-      canvas.height = Math.max(1, Math.round(r.height * SCALE));
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.round(rect.width * SCALE));
+      canvas.height = Math.max(1, Math.round(rect.height * SCALE));
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
+
     // q: the cursor in the canvas (0 to 1, y up) and how present it is; k: the last click and its age in seconds
-    const q = { x: 0.5, y: 0.5, z: 0, target: 0 };
+    const q = { x: 0.5, y: 0.5, z: 0, tx: 0.5, ty: 0.5, target: 0, vy: 0 };
     const k = { x: 0, y: 0, age: 99 };
+    // the curtain as a string: each point's offset (in canvas heights) and speed
+    const N = STRING_POINTS;
+    const bend = new Float32Array(N);
+    const speed = new Float32Array(N);
+    let moving = false;
+    const pt = (list: Float32Array, i: number) => list[Math.max(0, Math.min(N - 1, i))] ?? 0;
+
+    /** One 60th of a second of the string: springs to its neighbours and to rest, a soft pull toward the cursor. */
+    const stepString = () => {
+      const aspect = canvas.width / Math.max(1, canvas.height);
+      const pull = Math.max(-0.18, Math.min(0.18, q.y - 0.5)) * 0.55;
+      let energy = 0;
+      for (let i = 0; i < N; i++) {
+        const x = i / (N - 1);
+        const dx = (x - q.x) * aspect;
+        const reach = Math.exp(-(dx * dx) / 0.09) * q.z;
+        const here = pt(bend, i);
+        let v = pt(speed, i);
+        v += 0.16 * (pt(bend, i - 1) + pt(bend, i + 1) - 2 * here); // tension: ripples travel along it
+        v -= 0.006 * here; // it drifts home
+        v += (pull - here) * 0.012 * reach; // it leans toward the cursor
+        v += q.vy * 0.05 * reach; // and the cursor's movement pushes it
+        v *= 0.93;
+        speed[i] = v;
+        energy += Math.abs(v) + Math.abs(here);
+      }
+      for (let i = 0; i < N; i++) bend[i] = Math.max(-0.22, Math.min(0.22, pt(bend, i) + pt(speed, i)));
+      q.vy *= 0.6;
+      moving = energy > 0.0004 || q.z > 0.01;
+    };
+    const packed = new Float32Array(N);
     const draw = (seconds: number, mouse: number) => {
       gl.uniform2f(uR, canvas.width, canvas.height);
       gl.uniform1f(uT, seconds);
       gl.uniform1f(uM, mouse);
       gl.uniform3f(uQ, q.x, q.y, q.z);
       gl.uniform3f(uK, k.x, k.y, k.age);
+      gl.uniform1f(uOn, moving ? 1 : 0);
+      if (moving) {
+        packed.set(bend);
+        gl.uniform4fv(uW, packed);
+      }
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -126,15 +184,34 @@ export function AuroraGL({ host }: { host: React.RefObject<HTMLElement> }) {
     let visible = true;
     let mx = 0;
     let target = 0;
+    let carry = 0;
+    // frame pacing: draw every frame; if the device can't keep up (most frames slower than 40 fps),
+    // draw every other frame from then on
+    let slow = 0;
+    let skip = false;
+    let odd = false;
     const start = performance.now();
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      if (!visible || document.hidden || now - last < 33) return; // about 30 frames a second
-      const dt = Math.min(0.1, (now - (last || now)) / 1000);
+      const elapsed = now - (last || now);
       last = now;
-      mx += (target - mx) * 0.04;
-      q.z += (q.target - q.z) * 0.06;
+      if (!visible || document.hidden) return;
+      if (!skip) {
+        slow = slow * 0.95 + (elapsed > 25 ? 1 : 0) * 0.05;
+        skip = slow > 0.5; // once a device proves slow, it stays at half rate (no flipping back and forth)
+      }
+      odd = !odd;
+      carry += Math.min(100, elapsed);
+      if (skip && odd) return;
+      const dt = carry / 1000;
+      const ease = 1 - Math.exp(-dt * 9);
+      mx += (target - mx) * (1 - Math.exp(-dt * 2.4));
+      q.x += (q.tx - q.x) * ease;
+      q.y += (q.ty - q.y) * ease;
+      q.z += (q.target - q.z) * (1 - Math.exp(-dt * 3.5));
       if (k.age < 99) k.age = k.age > 4 ? 99 : k.age + dt;
+      for (let n = Math.min(4, Math.round(carry / 16.7)); n > 0; n--) stepString();
+      carry = 0;
       draw(18 + (now - start) / 1000, mx);
     };
     const toCanvas = (e: { clientX: number; clientY: number }) => {
@@ -142,11 +219,16 @@ export function AuroraGL({ host }: { host: React.RefObject<HTMLElement> }) {
       return { x: (e.clientX - c.left) / c.width, y: 1 - (e.clientY - c.top) / c.height };
     };
     const onMove = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      target = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      const rect = el.getBoundingClientRect();
+      target = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
       const p = toCanvas(e);
-      q.x += (p.x - q.x) * (q.z < 0.05 ? 1 : 0.35);
-      q.y += (p.y - q.y) * (q.z < 0.05 ? 1 : 0.35);
+      if (q.z < 0.05) {
+        q.x = p.x;
+        q.y = p.y;
+      }
+      q.vy = Math.max(-0.08, Math.min(0.08, q.vy + (p.y - q.ty)));
+      q.tx = p.x;
+      q.ty = p.y;
       q.target = e.pointerType === "mouse" ? 1 : 0;
     };
     const onLeave = () => {
@@ -159,6 +241,12 @@ export function AuroraGL({ host }: { host: React.RefObject<HTMLElement> }) {
       k.x = p.x;
       k.y = p.y;
       k.age = 0;
+      // the click also knocks the curtain, and the ripple runs along it
+      for (let i = 0; i < N; i++) {
+        const dx = (i / (N - 1) - p.x) / 0.06;
+        speed[i] = pt(speed, i) - 0.012 * Math.exp(-dx * dx);
+      }
+      moving = true;
     };
     const ro = new ResizeObserver(() => {
       resize();
@@ -378,52 +466,79 @@ export function useGlobalFx() {
   useEffect(() => {
     if (!finePointer()) return;
     const still = reduced();
+    const REACH = 190; // the spotlight's gradient fades out 182px from the cursor (260px circle, 70%)
     let pulled: HTMLElement | null = null;
-    let lit: HTMLElement | null = null;
-    // the glow belongs to the card under the cursor only; leaving a card clears it
-    const unlight = () => {
-      if (!lit) return;
-      lit.style.removeProperty("--sx");
-      lit.style.removeProperty("--sy");
-      lit = null;
+    let lit = new Set<HTMLElement>();
+    let x = 0;
+    let y = 0;
+    let frame = 0;
+    // every card within reach of the cursor glows, each from the cursor's real position, so the light
+    // spills across neighbouring cards instead of jumping from one card to the next
+    const light = () => {
+      frame = 0;
+      const next = new Set<HTMLElement>();
+      document.querySelectorAll<HTMLElement>(".spot").forEach((card) => {
+        const r = card.getBoundingClientRect();
+        const dx = Math.max(r.left - x, 0, x - r.right);
+        const dy = Math.max(r.top - y, 0, y - r.bottom);
+        if (dx * dx + dy * dy > REACH * REACH) return;
+        card.style.setProperty("--sx", `${x - r.left}px`);
+        card.style.setProperty("--sy", `${y - r.top}px`);
+        next.add(card);
+      });
+      lit.forEach((card) => {
+        if (next.has(card)) return;
+        card.style.removeProperty("--sx");
+        card.style.removeProperty("--sy");
+      });
+      lit = next;
+    };
+    const unlightAll = () => {
+      lit.forEach((card) => {
+        card.style.removeProperty("--sx");
+        card.style.removeProperty("--sy");
+      });
+      lit = new Set();
     };
     const onMove = (e: PointerEvent) => {
-      const t = e.target as Element | null;
-      if (!t || !t.closest) return;
-      const spot = t.closest<HTMLElement>(".spot");
-      if (lit && lit !== spot) unlight();
-      if (spot) {
-        lit = spot;
-        const r = spot.getBoundingClientRect();
-        spot.style.setProperty("--sx", `${e.clientX - r.left}px`);
-        spot.style.setProperty("--sy", `${e.clientY - r.top}px`);
-      }
+      x = e.clientX;
+      y = e.clientY;
+      if (!frame) frame = requestAnimationFrame(light);
       if (still) return;
-      const m = t.closest<HTMLElement>(".magnetic");
+      const t = e.target as Element | null;
+      const m = t?.closest ? t.closest<HTMLElement>(".magnetic") : null;
       if (pulled && pulled !== m) {
         pulled.style.translate = "";
         pulled = null;
       }
       if (m) {
         const r = m.getBoundingClientRect();
-        const dx = (e.clientX - (r.left + r.width / 2)) / r.width;
-        const dy = (e.clientY - (r.top + r.height / 2)) / r.height;
-        m.style.translate = `${(dx * 12).toFixed(1)}px ${(dy * 10).toFixed(1)}px`;
+        const mx = (e.clientX - (r.left + r.width / 2)) / r.width;
+        const my = (e.clientY - (r.top + r.height / 2)) / r.height;
+        m.style.translate = `${(mx * 12).toFixed(1)}px ${(my * 10).toFixed(1)}px`;
         pulled = m;
       }
     };
+    const onScroll = () => {
+      if (lit.size && !frame) frame = requestAnimationFrame(light);
+    };
     const onOut = (e: PointerEvent) => {
       if (!e.relatedTarget) {
-        unlight();
+        cancelAnimationFrame(frame);
+        frame = 0;
+        unlightAll();
         if (pulled) pulled.style.translate = "";
         pulled = null;
       }
     };
     document.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerout", onOut);
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      cancelAnimationFrame(frame);
       document.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerout", onOut);
+      window.removeEventListener("scroll", onScroll);
     };
   }, []);
 }

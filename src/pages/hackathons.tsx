@@ -2,6 +2,8 @@ import type { NextPage } from "next";
 import React from "react";
 import { SponsorBanners } from "../components/Banners";
 import Gallery from "../components/Gallery";
+import HackOpener from "../components/HackOpener";
+import { WaveEdge } from "../components/Scene";
 import { DaysUntil, hackathon } from "../components/Meetings";
 import Layout, { PageHead } from "../components/Site";
 import { clubEvents, opportunities } from "../data/events";
@@ -15,12 +17,15 @@ const EventsPage: NextPage = () => {
   return (
     <Layout
       title="Hackathons"
-      description="The SBHS CS Club hackathon: the next one on April 3, 2027, photos and video from March 2026, past sponsors, and outside competitions."
+      description="HackSB, the SBHS CS Club hackathon: HackSB 2027 is on April 3, 2027. Last year’s tracks, schedule and prizes, photos and video, past sponsors, and outside competitions."
       path="/hackathons"
     >
       <div className="pg">
-        <PageHead labelledBy="ev-h" title="The hackathon">
-          <p className="t-lead">{hack?.summary}</p>
+        <PageHead labelledBy="ev-h" title="HackSB" next="var(--hall)">
+          <p className="t-lead">
+            HackSB is the CS Club’s hackathon: one Saturday at SBHS to build a project with your team, learn something
+            new at the workshops, and compete for prizes.
+          </p>
           {hackathon?.date ? (
             <p className="hack__next hack__next--head">
               <span>Next hackathon</span>
@@ -30,7 +35,21 @@ const EventsPage: NextPage = () => {
           ) : null}
         </PageHead>
 
-        <section className="pg-section" aria-label="Video from March 2026">
+        <HackOpener />
+        <div className="hackop-edge">
+          <WaveEdge color="#fff" className="wave-edge--bottom" />
+        </div>
+
+        <section className="pg-section" aria-labelledby="ph-h">
+          <div className="wrap">
+            <h2 id="ph-h" style={{ marginBottom: "var(--s-6)" }}>
+              Photos from HackSB 2026
+            </h2>
+            <Gallery photos={photosInGroup("hackathon-2026")} label="HackSB 2026 photos" listClassName="gal gal--polaroid" itemClassName={() => "polaroid"} caption={(p) => p.caption} />
+          </div>
+        </section>
+
+        <section className="pg-section" aria-label="Video from HackSB 2026">
           <div className="wrap grid">
             <div className="span-5 pg-head">
               <h2>A look inside</h2>
@@ -43,15 +62,6 @@ const EventsPage: NextPage = () => {
                 </video>
               </div>
             ) : null}
-          </div>
-        </section>
-
-        <section className="pg-section" aria-labelledby="ph-h">
-          <div className="wrap">
-            <h2 id="ph-h" style={{ marginBottom: "var(--s-6)" }}>
-              Photos from March 2026
-            </h2>
-            <Gallery photos={photosInGroup("hackathon-2026")} label="Hackathon photos, March 2026" listClassName="gal gal--polaroid" itemClassName={() => "polaroid"} caption={(p) => p.caption} />
           </div>
         </section>
 

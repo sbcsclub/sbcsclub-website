@@ -28,19 +28,19 @@ export interface ClubEvent {
 export const clubEvents: ClubEvent[] = [
   {
     id: "hackathon-2026-27",
-    name: "2026–27 Hackathon",
+    name: "HackSB 2027",
     schoolYear: "2026–27",
     when: "Saturday, April 3, 2027",
     date: "2027-04-03",
     status: "upcoming",
-    summary: "The 2026–27 club hackathon. Details will be posted in Google Classroom.",
+    summary: "HackSB 2027 at South Brunswick High School. The time and tracks will be posted on the hackathon page and in Google Classroom.",
     photoIds: [],
   },
   {
     id: "hackathon-2025-26",
-    name: "CS Club Hackathon",
+    name: "HackSB 2026",
     schoolYear: "2025–26",
-    when: "March 2026",
+    when: "Saturday, March 21, 2026",
     status: "past",
     summary:
       "Students split into small teams, took over the cafeteria tables, and built projects on their laptops. Between coding sessions, teams tried to crack a lockbox puzzle using paper clues.",
