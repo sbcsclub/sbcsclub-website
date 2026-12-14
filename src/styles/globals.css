@@ -160,6 +160,7 @@ a:hover > .arrow--out { transform: rotate(-45deg) translateX(3px); }
 .hero__lead { max-width: 30em; margin-top: 26px; font-size: 1.2rem; line-height: 1.55; color: rgba(255, 255, 255, 0.9); text-shadow: 0 2px 14px rgba(7, 15, 39, 0.7); }
 .hero .btn-row { margin-top: 32px; }
 .next-chip { display: inline-flex; align-items: center; gap: 10px; margin-top: 24px; padding: 8px 16px 8px 12px; border-radius: 999px; background: rgba(11, 20, 48, 0.6); backdrop-filter: blur(6px); border: 1px solid var(--line-dark); font-size: 0.95rem; color: rgba(255, 255, 255, 0.8); text-decoration: none; }
+.next-chip { transition: color 0.2s, border-color 0.2s; }
 .next-chip:hover { color: #fff; border-color: rgba(255, 255, 255, 0.35); }
 .next-chip__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted-dark); }
 .next-chip.is-live { color: #fff; }
@@ -620,10 +621,15 @@ dialog.viewer::backdrop { background: rgba(7, 12, 30, 0.95); }
 .nav::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: linear-gradient(90deg, #138f7f, #2fd59a 30%, #5ef2b0 50%, #6fe3d9 68%, #7fa4ff 86%, #9b7bff); box-shadow: 0 0 8px rgba(94, 242, 176, 0.55); transform-origin: left; transform: scaleX(0); }
 
 /* card spotlights that follow the cursor, buttons that lean toward it, shields that flip */
-.spot { background-image: radial-gradient(260px circle at var(--sx, -300px) var(--sy, -300px), color-mix(in srgb, var(--c, var(--gold)) 18%, transparent), transparent 70%); }
+/* the card glow: --sa fades it in and out (registered, so it can ease) and the light stays where it was while it fades */
+@property --sa { syntax: "<number>"; inherits: false; initial-value: 0; }
+.spot { --sa: 0; background-image: radial-gradient(260px circle at var(--sx, -300px) var(--sy, -300px), color-mix(in srgb, var(--c, var(--gold)) calc(var(--sa) * 18%), transparent), transparent 70%); transition: --sa 0.35s var(--ease); }
 .magnetic { transition: translate 0.25s var(--ease), background-color 0.2s, transform 0.15s var(--ease), box-shadow 0.2s; }
-.picker__row:hover .shield, .team__head:hover .shield, .ws-card:hover .shield { animation: coin 0.9s var(--ease); }
-@keyframes coin { to { transform: rotateY(360deg); } }
+/* the shield flips like a coin when its card is hovered. The script (useShieldFlip in Fx.tsx) adds .is-flipping and
+   only takes it off when the flip ends, so leaving mid-flip lets it finish instead of snapping back. The flip turns
+   the separate rotate property, so it runs on top of any transform animation (the header shield's float). */
+.shield.is-flipping { animation: coin 0.9s var(--ease); }
+@keyframes coin { from { rotate: y 0deg; } to { rotate: y 360deg; } }
 
 @media (prefers-reduced-motion: no-preference) {
   /* sections slide in as they scroll into view (browsers without scroll timelines just show them) */
@@ -709,7 +715,7 @@ dialog.viewer::backdrop { background: rgba(7, 12, 30, 0.95); }
 .kt--inline .kt__w:last-child { margin-right: 0; }
 .page-head__aside { display: grid; place-items: center; }
 .page-head__aside .shield { animation: float 6s ease-in-out infinite; cursor: pointer; }
-.page-head__aside .shield:hover { animation: coin 0.9s var(--ease); }
+.page-head__aside .shield.is-flipping { animation: float 6s ease-in-out infinite, coin 0.9s var(--ease); }
 @keyframes float { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-12px) rotate(4deg); } }
 
 /* photo pages: every photo pinned up as a polaroid */
@@ -934,6 +940,7 @@ dialog.term::before { content: ""; position: absolute; inset: 0 0 auto; height: 
 .term__dots i:nth-child(2) { background: #febc2e; }
 .term__dots i:nth-child(3) { background: #28c840; }
 .term__close { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--muted-dark); cursor: pointer; }
+.term__close { transition: background-color 0.2s, color 0.2s; }
 .term__close:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
 .term__close svg { width: 15px; height: 15px; }
 .term__screen { flex: 1; min-height: 300px; overflow-y: auto; padding: 18px 20px 22px; font: 400 0.92rem/1.65 var(--mono); cursor: text; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.2) transparent; }

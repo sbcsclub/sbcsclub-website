@@ -487,20 +487,17 @@ export function useGlobalFx() {
         if (dx * dx + dy * dy > REACH * REACH) return;
         card.style.setProperty("--sx", `${x - r.left}px`);
         card.style.setProperty("--sy", `${y - r.top}px`);
+        card.style.setProperty("--sa", "1");
         next.add(card);
       });
+      // cards that drop out of reach fade their light where it was (CSS eases --sa), rather than switching off
       lit.forEach((card) => {
-        if (next.has(card)) return;
-        card.style.removeProperty("--sx");
-        card.style.removeProperty("--sy");
+        if (!next.has(card)) card.style.setProperty("--sa", "0");
       });
       lit = next;
     };
     const unlightAll = () => {
-      lit.forEach((card) => {
-        card.style.removeProperty("--sx");
-        card.style.removeProperty("--sy");
-      });
+      lit.forEach((card) => card.style.setProperty("--sa", "0"));
       lit = new Set();
     };
     const onMove = (e: PointerEvent) => {
@@ -778,8 +775,46 @@ function useScrollSpeed() {
 }
 
 /** Everything page-wide in one call (used by the layout). */
+/* ------------------------------------------------------------------ shields that flip like coins */
+
+/** Cards whose shield flips when the pointer comes onto them (or onto the shield itself, in page headers). */
+const FLIP_TRIGGERS = ".picker__row, .team__head, .ws-card, .page-head__aside .shield";
+
+/**
+ * A hover starts the flip, and the flip always finishes: the class stays on until the animation ends, so moving
+ * the mouse away halfway through doesn't cut it off. A flip already under way isn't restarted.
+ */
+export function useShieldFlip() {
+  useEffect(() => {
+    const onOver = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      const trigger = t?.closest ? t.closest<HTMLElement>(FLIP_TRIGGERS) : null;
+      if (!trigger) return;
+      // only a real arrival counts, not moving between the parts of the same card
+      const from = e.relatedTarget as Node | null;
+      if (from && trigger.contains(from)) return;
+      const shield = trigger.matches(".shield") ? trigger : trigger.querySelector<HTMLElement>(".shield");
+      if (!shield || shield.classList.contains("is-flipping")) return;
+      shield.classList.add("is-flipping");
+    };
+    const onEnd = (e: AnimationEvent) => {
+      if (e.animationName !== "coin") return;
+      (e.target as Element).classList.remove("is-flipping");
+    };
+    document.addEventListener("pointerover", onOver, { passive: true });
+    document.addEventListener("animationend", onEnd);
+    document.addEventListener("animationcancel", onEnd);
+    return () => {
+      document.removeEventListener("pointerover", onOver);
+      document.removeEventListener("animationend", onEnd);
+      document.removeEventListener("animationcancel", onEnd);
+    };
+  }, []);
+}
+
 export function useSiteFx() {
   useGlobalFx();
+  useShieldFlip();
   useDecodeHeadings();
   useLantern();
   useScrollSpeed();

@@ -1,7 +1,7 @@
 # Publishes the site to GitHub Pages (https://sbcsclub.github.io/sbcsclub-website/) on every push to master,
-# alongside the Vercel deploy. One-time setup: repo Settings > Pages > Source: "GitHub Actions".
-# Until Pages is turned on, the build still runs (so a broken static export is caught) and the deploy is skipped
-# instead of failing the commit.
+# alongside the Vercel deploy. Pages is set up (Source: GitHub Actions; the sbcsclub org allows public Pages).
+# If Pages is ever turned off again, the build still runs (so a broken static export is caught) and the deploy is
+# skipped instead of failing the commit.
 name: GitHub Pages
 
 on:
@@ -35,15 +35,15 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             echo "::notice title=GitHub Pages is off::The site was built but not published. Turn it on in Settings > Pages > Source: GitHub Actions."
           fi
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build:pages
       - if: steps.pages.outputs.enabled == 'true'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: out
 
@@ -56,4 +56,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
