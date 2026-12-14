@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { clubEvents } from "../data/events";
+import { clubDues } from "../data/faq";
 import { meetingGroups, meetings } from "../data/meetings";
 import { daysBetween, findNextMeeting, formatMeetingDate, meetingStatus, relativeDayLabel, type ClubClock } from "../lib/meetings";
 import { useClubClock } from "../lib/useClubClock";
@@ -169,6 +170,9 @@ function shipSays(x: number, today: string) {
   return { index: best, text: `${monthDay(stop.date)}: ${when}` };
 }
 
+/** The first thing the ship says when you take the helm, before it reads out meetings. */
+const DUES_LINE = `Toll for the voyage: ${clubDues} in club dues`;
+
 type Mode = "idle" | "serpent" | "ship" | "battle";
 const WATERLINE = 39; // px from the top of the serpent's drawing to the water it swims in
 const SHIP_LIFT = 59; // px from an island's anchor up to the middle of the ship above it
@@ -206,6 +210,8 @@ function VoyagePlay({ today, home, onAim, onSteer }: { today: string | null; hom
     hx: homeStop?.x ?? 0, // ship, percent across the chart
     htx: homeStop?.x ?? 0,
     mode: "idle" as Mode,
+    duesAt: -1, // where the ship was when it was taken; it talks dues until it sails off from there
+    amp: 0, // how hard the serpent is swimming (the last value handed to CSS)
     raf: 0,
     last: 0,
     ready: false,
@@ -264,9 +270,17 @@ function VoyagePlay({ today, home, onAim, onSteer }: { today: string | null; hom
       s.last = now;
       const ease = 1 - Math.exp(-dt * 7);
       const dx = s.tx - s.sx;
+      const dy = s.ty - s.sy;
       s.sx += dx * ease;
-      s.sy += (s.ty - s.sy) * ease;
+      s.sy += dy * ease;
       if (Math.abs(dx) > 0.6 && s.mode !== "battle") s.face = dx > 0 ? 1 : -1;
+      // the faster it moves, the harder it swims (CSS eases between values, so this never jumps)
+      const speed = dt > 0 ? Math.hypot(dx, dy) * ease / dt : 0;
+      const amp = (s.mode === "serpent" ? 1.25 : 1) * (1 + Math.min(1.6, speed / 260));
+      if (Math.abs(amp - s.amp) > 0.05) {
+        s.amp = amp;
+        serp.current?.style.setProperty("--swim", amp.toFixed(2));
+      }
       s.hx += (s.htx - s.hx) * (1 - Math.exp(-dt * 6));
       place();
 
@@ -282,12 +296,17 @@ function VoyagePlay({ today, home, onAim, onSteer }: { today: string | null; hom
           if (Math.abs(headX - shipX) < 40 && Math.abs(s.sy - shipWater) < 30) battle(shipX, shipY);
         }
       } else if (s.mode === "ship" && today) {
-        const read = shipSays(s.hx, today);
-        setShipText(read.text);
-        onAim(read.index);
+        if (s.duesAt >= 0 && Math.abs(s.hx - s.duesAt) > 1.5) s.duesAt = -1;
+        if (s.duesAt < 0) {
+          const read = shipSays(s.hx, today);
+          setShipText(read.text);
+          onAim(read.index);
+        }
       }
       const settled = Math.abs(s.tx - s.sx) < 0.3 && Math.abs(s.ty - s.sy) < 0.3 && Math.abs(s.htx - s.hx) < 0.02;
       if (s.mode === "idle" && settled) {
+        s.amp = 1;
+        serp.current?.style.setProperty("--swim", "1");
         s.raf = 0;
         return;
       }
@@ -352,6 +371,7 @@ function VoyagePlay({ today, home, onAim, onSteer }: { today: string | null; hom
     const onMove = (e: PointerEvent) => {
       if ((s.mode === "serpent" || s.mode === "ship") && e.pointerType === "mouse") aimAt(e);
     };
+    // on touch screens, a tap sets where the serpent or ship heads
     const onDown = (e: PointerEvent) => {
       if ((s.mode === "serpent" || s.mode === "ship") && e.pointerType !== "mouse") {
         const t = e.target as Element;
@@ -400,6 +420,7 @@ function VoyagePlay({ today, home, onAim, onSteer }: { today: string | null; hom
       if (e.key === "Escape") release();
       if (s.mode === "ship" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
         e.preventDefault();
+        s.duesAt = -1;
         const i = shipSays(s.htx, today ?? "").index + (e.key === "ArrowRight" ? 1 : -1);
         const stop = STOPS[Math.max(0, Math.min(STOPS.length - 1, i))];
         if (stop) s.htx = stop.x;
@@ -434,8 +455,11 @@ function VoyagePlay({ today, home, onAim, onSteer }: { today: string | null; hom
     if (s.mode === "serpent" || s.mode === "ship") return release();
     if (s.mode !== "idle") return;
     setModeBoth(who);
-    setSaid(who === "serpent" ? "Steering the serpent. Use the arrow keys or the mouse; Escape lets go." : "Steering the ship. Left and right arrows go between meetings; Escape lets go.");
-    if (who === "ship" && today) setShipText(shipSays(s.hx, today).text);
+    setSaid(who === "serpent" ? "Steering the serpent. Use the arrow keys or the mouse; Escape lets go." : `Steering the ship. ${DUES_LINE}. Left and right arrows go between meetings; Escape lets go.`);
+    if (who === "ship") {
+      s.duesAt = s.hx;
+      setShipText(DUES_LINE);
+    }
     wake();
   };
 
@@ -453,18 +477,26 @@ function VoyagePlay({ today, home, onAim, onSteer }: { today: string | null; hom
         <span className={`vserp__swim ${serpFx}`}>
           <svg viewBox="0 0 140 46" focusable="false" aria-hidden="true">
             <g className="serpent__body">
-              <path d="M6 46 C 12 31, 22 31, 28 46 Z" fill="#2fbf7f" />
-              <path d="M38 46 C 46 16, 66 16, 74 46 Z" fill="#2fbf7f" />
-              <path d="M50 22 l4 -7 l4 6 M60 22 l4 -6 l3 7" stroke="#1d7d52" strokeWidth="2.5" fill="none" strokeLinejoin="round" />
-              <path d="M86 46 C 88 26, 100 12, 118 13 C 132 14, 136 24, 128 28 C 120 31, 106 30, 104 46 Z" fill="#2fbf7f" />
-              <path d="M96 24 l2 -8 l5 6" stroke="#1d7d52" strokeWidth="2.5" fill="none" strokeLinejoin="round" />
-              <circle cx={122} cy={19} r={2.6} fill="#0b1430" />
-              <path d="M131 25 q 5 1 6 5" stroke="#ff8fc8" strokeWidth="2" fill="none" strokeLinecap="round" />
+              {/* three parts that rise and sink in turn, so a wave runs from the head back to the tail */}
+              <g className="vserp__part vserp__part--tail">
+                <path d="M6 46 C 12 31, 22 31, 28 46 Z" fill="#2fbf7f" />
+              </g>
+              <g className="vserp__part vserp__part--mid">
+                <path d="M38 46 C 46 16, 66 16, 74 46 Z" fill="#2fbf7f" />
+                <path d="M50 22 l4 -7 l4 6 M60 22 l4 -6 l3 7" stroke="#1d7d52" strokeWidth="2.5" fill="none" strokeLinejoin="round" />
+                <path d="M44 34 C 50 24, 62 24, 68 34" stroke="#7ff0c2" strokeWidth="1.6" fill="none" opacity="0.5" strokeLinecap="round" />
+              </g>
+              <g className="vserp__part vserp__part--head">
+                <path d="M86 46 C 88 26, 100 12, 118 13 C 132 14, 136 24, 128 28 C 120 31, 106 30, 104 46 Z" fill="#2fbf7f" />
+                <path d="M96 24 l2 -8 l5 6" stroke="#1d7d52" strokeWidth="2.5" fill="none" strokeLinejoin="round" />
+                <circle cx={122} cy={19} r={2.6} fill="#0b1430" />
+                <path className="vserp__tongue" d="M131 25 q 5 1 6 5" stroke="#ff8fc8" strokeWidth="2" fill="none" strokeLinecap="round" />
+              </g>
             </g>
           </svg>
         </span>
         <svg className="vserp__water" viewBox="0 0 140 8" focusable="false" aria-hidden="true">
-          <path d="M0 4 q 9 -5 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0" stroke="rgba(255,255,255,.4)" strokeWidth="2" fill="none" />
+          <path className="vserp__ripple" d="M-36 4 q 9 -5 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0 t 18 0" stroke="rgba(255,255,255,.4)" strokeWidth="2" fill="none" />
         </svg>
         <span className="vserp__label" aria-hidden="true">
           {serpText}

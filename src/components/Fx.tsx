@@ -149,13 +149,16 @@ export function AuroraGL({ host }: { host: React.RefObject<HTMLElement> }) {
         let v = pt(speed, i);
         v += 0.16 * (pt(bend, i - 1) + pt(bend, i + 1) - 2 * here); // tension: ripples travel along it
         v -= 0.006 * here; // it drifts home
-        v += (pull - here) * 0.012 * reach; // it leans toward the cursor
-        v += q.vy * 0.05 * reach; // and the cursor's movement pushes it
-        v *= 0.93;
+        v += (pull - here) * 0.022 * reach; // it leans toward the cursor
+        v += q.vy * 0.015 * reach; // and the cursor's movement nudges it
+        // the cursor holds the string like a hand: near it the string is close to critically damped, so
+        // wiggling the mouse in time can't pump it into a bounce; away from it, ripples still run freely
+        v *= 0.925 - 0.12 * reach;
         speed[i] = v;
         energy += Math.abs(v) + Math.abs(here);
       }
-      for (let i = 0; i < N; i++) bend[i] = Math.max(-0.22, Math.min(0.22, pt(bend, i) + pt(speed, i)));
+      // a soft limit (tanh) instead of a hard wall, so a big push eases into the edge rather than hitting it
+      for (let i = 0; i < N; i++) bend[i] = 0.22 * Math.tanh((pt(bend, i) + pt(speed, i)) / 0.22);
       q.vy *= 0.6;
       moving = energy > 0.0004 || q.z > 0.01;
     };

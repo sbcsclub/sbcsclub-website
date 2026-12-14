@@ -2,7 +2,7 @@ import type { NextPage } from "next";
 import React from "react";
 import { AlumniBanners } from "../components/Banners";
 import { Shield } from "../components/Scene";
-import { GitHubIcon, InstagramIcon, MailIcon } from "../components/Icons";
+import { GitHubIcon, InstagramIcon, LinkedInIcon, MailIcon } from "../components/Icons";
 import Layout, { PageHead } from "../components/Site";
 import { advisors, board } from "../data/people";
 import { site } from "../data/site";
@@ -135,6 +135,16 @@ const AboutPage: NextPage = () => {
                   </span>
                   <span className="contact-card__label">Instagram</span>
                   <span className="contact-card__value">{site.instagram.handle}</span>
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </li>
+              <li>
+                <a className="contact-card contact-card--in" href={site.linkedin.url} target="_blank" rel="noopener noreferrer">
+                  <span className="contact-card__tile">
+                    <LinkedInIcon letters />
+                  </span>
+                  <span className="contact-card__label">LinkedIn</span>
+                  <span className="contact-card__value">{site.linkedin.handle}</span>
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               </li>

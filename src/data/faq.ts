@@ -7,6 +7,10 @@ export interface FaqItem {
   a: string;
 }
 
+// Source: 2026–27 kickoff slides. Confirm the amounts each year (the ship on the sea chart reads the dues too).
+export const clubDues = "$15";
+export const districtFee = "$35";
+
 export const faq: FaqItem[] = [
   {
     q: "Do I need coding experience?",
@@ -19,6 +23,6 @@ export const faq: FaqItem[] = [
   {
     // Source: 2026–27 kickoff slides. Confirm the amounts each year.
     q: "Does the club have fees?",
-    a: "Yes, two. There’s the district’s $35 Pay to Participate fee, which you pay on Community Pass, and $15 in club dues.",
+    a: `Yes, two. There’s the district’s ${districtFee} Pay to Participate fee, which you pay on Community Pass, and ${clubDues} in club dues.`,
   },
 ];

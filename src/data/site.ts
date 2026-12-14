@@ -20,5 +20,6 @@ export const site = {
   },
   email: "csclub@sbschools.org",
   instagram: { url: "https://www.instagram.com/sbcsclub/", handle: "@sbcsclub" },
+  linkedin: { url: "https://www.linkedin.com/company/sbhs-computer-science-club/", handle: "SBHS Computer Science Club" },
   github: { url: "https://github.com/sbcsclub", handle: "sbcsclub" },
 } as const;

@@ -213,6 +213,11 @@ export default function Terminal({ pages }: { pages: Page[] }) {
               </Link>
             </li>
             <li>
+              <Link href={site.linkedin.url} external>
+                LinkedIn {site.linkedin.handle}
+              </Link>
+            </li>
+            <li>
               <Link href={site.github.url} external>
                 GitHub {site.github.handle}
               </Link>

@@ -569,6 +569,7 @@ export function WaveEdge({ color, className = "" }: { color: string; className?:
     let visible = false;
     let lastX: number | null = null;
     let lastY: number | null = null;
+    let last = 0;
 
     const render = () => {
       let out = `M0 ${y(0).toFixed(1)}`;
@@ -579,22 +580,26 @@ export function WaveEdge({ color, className = "" }: { color: string; className?:
       out += ` L1440 ${y(N - 1).toFixed(1)} L1440 60 L0 60 Z`;
       shape.setAttribute("d", out);
     };
-    const tick = () => {
+    const tick = (now: number) => {
       raf = 0;
       let energy = 0;
-      for (let pass = 0; pass < 2; pass++) {
+      // steps of 1/120 s, so the water moves at the same speed on every screen
+      const steps = last ? Math.max(1, Math.min(6, Math.round((now - last) / (1000 / 120)))) : 2;
+      last = now;
+      for (let pass = 0; pass < steps; pass++) {
         for (let i = 0; i < N; i++) {
           const here = at(d, i);
           const left = i > 0 ? at(d, i - 1) : here;
           const right = i < N - 1 ? at(d, i + 1) : here;
-          v[i] = (at(v, i) + 0.2 * (left + right - 2 * here) - 0.02 * here) * 0.955;
+          v[i] = (at(v, i) + 0.2 * (left + right - 2 * here) - 0.02 * here) * 0.945;
         }
         for (let i = 0; i < N; i++) {
-          d[i] = Math.max(-18, Math.min(18, at(d, i) + at(v, i)));
+          d[i] = Math.max(-11, Math.min(11, at(d, i) + at(v, i)));
           energy += Math.abs(at(d, i)) + Math.abs(at(v, i));
         }
       }
-      if (energy < 0.4) {
+      if (energy < 0.4 * (steps / 2)) {
+        last = 0;
         d.fill(0);
         v.fill(0);
         shape.setAttribute("d", WAVE_PATH);
@@ -625,11 +630,11 @@ export function WaveEdge({ color, className = "" }: { color: string; className?:
       lastX = e.clientX;
       lastY = e.clientY;
       if (!visible || e.pointerType !== "mouse") return;
-      const amount = Math.max(-2.2, Math.min(2.2, dy * 0.11 + Math.min(Math.abs(dx), 40) * 0.025));
+      const amount = Math.max(-1.5, Math.min(1.5, dy * 0.08 + Math.min(Math.abs(dx), 40) * 0.018));
       if (Math.abs(amount) > 0.05) push(e.clientX, e.clientY, amount, 46);
     };
     const onDown = (e: PointerEvent) => {
-      if (visible) push(e.clientX, e.clientY, 5, 70);
+      if (visible) push(e.clientX, e.clientY, 3.2, 70);
     };
     const io = new IntersectionObserver(([entry]) => {
       visible = !!entry?.isIntersecting;

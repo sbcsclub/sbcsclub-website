@@ -5,7 +5,7 @@ import { site } from "../data/site";
 import { AuroraGL, KineticTitle, ShootingStars, Snow, useSiteFx } from "./Fx";
 import { MiniScene, SunsetScene, WaveEdge } from "./Scene";
 import Terminal, { openTerminal } from "./Terminal";
-import { GitHubIcon, InstagramIcon, MailIcon } from "./Icons";
+import { GitHubIcon, InstagramIcon, LinkedInIcon, MailIcon } from "./Icons";
 import { withBase } from "../lib/base";
 
 /** The site's pages, one tab each. */
@@ -184,6 +184,12 @@ function Closing() {
                   </a>
                 </li>
                 <li>
+                  <a href={site.linkedin.url} target="_blank" rel="noopener noreferrer">
+                    <LinkedInIcon />
+                    LinkedIn
+                  </a>
+                </li>
+                <li>
                   <a href={site.github.url} target="_blank" rel="noopener noreferrer">
                     <GitHubIcon />
                     GitHub
@@ -192,9 +198,35 @@ function Closing() {
               </ul>
             </div>
           </div>
-          <p className="footer__legal">
-            © 2026 SBHS Computer Science Club. Product names and logos are trademarks of their owners.
-          </p>
+          <div className="footer__legal">
+            <span>© 2026 SBHS Computer Science Club · South Brunswick High School, Monmouth Junction, NJ</span>
+            <span className="footer__end">
+              <span>
+                Website by{" "}
+                <a href="https://samuelasefa.vercel.app/" target="_blank" rel="noopener noreferrer">
+                  Sammy
+                </a>
+              </span>
+              <a
+                href="#top"
+                onClick={(e) => {
+                  e.preventDefault();
+                  // a quick, smooth glide to the top (about half a second, however long the page)
+                  const start = window.scrollY;
+                  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || start < 1) return window.scrollTo(0, 0);
+                  const t0 = performance.now();
+                  const step = (now: number) => {
+                    const k = Math.min(1, (now - t0) / 520);
+                    window.scrollTo(0, start * Math.pow(1 - k, 3));
+                    if (k < 1) requestAnimationFrame(step);
+                  };
+                  requestAnimationFrame(step);
+                }}
+              >
+                Back to top
+              </a>
+            </span>
+          </div>
         </div>
       </footer>
     </>

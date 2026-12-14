@@ -65,7 +65,7 @@ export const workshops: Workshop[] = [
     slug: "intro-to-python",
     name: "Intro to Python",
     short: "Python",
-    room: "DLC / Annex 311",
+    room: "DLC (Annex 311)",
     level: {
       label: "No experience needed",
       tone: "open",
@@ -197,7 +197,7 @@ export const workshops: Workshop[] = [
     slug: "making-music-with-python",
     name: "Making Music with Python",
     short: "Music",
-    room: "Room 304",
+    room: "Room 300",
     level: {
       label: "A little Python helps",
       tone: "some",
@@ -245,7 +245,7 @@ export const workshops: Workshop[] = [
     slug: "competitive-programming-algorithms",
     name: "Competitive Programming & Algorithms",
     short: "Algorithms",
-    room: "Room 300",
+    room: "Room 305",
     level: {
       label: "Some coding experience",
       tone: "experienced",
